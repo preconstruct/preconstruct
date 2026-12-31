@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import * as fs from "fs-extra";
 import path from "path";
 import spawn from "spawndamnit";
+import { pathToFileURL } from "url";
 import build from "../";
 import dev from "../../dev";
 import fix from "../../fix";
@@ -89,18 +90,36 @@ const installedPackage = (
 
 /** Runs outside of Jest so that Jest's module system isn't involved */
 async function run(dir: string, filename: string, env: string = "development") {
-  const { code, stdout, stderr } = await spawn(
-    "node",
-    [
-      "-e",
-      `console.log(JSON.stringify(require(${JSON.stringify(
-        path.join(dir, "packages/consumer/dist", filename)
-      )})))`,
-    ],
-    { env: { ...process.env, NODE_ENV: env } }
+  let file = path.join(dir, "packages/consumer/dist", filename);
+  if (filename.endsWith(".esm.js")) {
+    await fs.copy(file, file.replace(/\.js$/, ".mjs"));
+    file = file.replace(/\.js$/, ".mjs");
+  }
+  // this isn't using node -e because that has exports and require as globals
+  const runner = path.join(dir, "run.mjs");
+  await fs.writeFile(
+    runner,
+    js`
+      import * as namespace from ${JSON.stringify(pathToFileURL(file).href)};
+      console.log(
+        JSON.stringify(${
+          filename.endsWith(".esm.js") ? "namespace" : "namespace.default"
+        })
+      );
+    `
   );
+  const { code, stdout, stderr } = await spawn("node", [runner], {
+    env: { ...process.env, NODE_ENV: env },
+  });
   assert.equal(code, 0, stderr.toString());
   return JSON.parse(stdout.toString());
+}
+
+/** Inlined dependencies are removed so that the output can't depend on them */
+async function buildAndUninstall(dir: string) {
+  await build(dir);
+  await fs.remove(path.join(dir, "node_modules"));
+  await fs.remove(path.join(dir, "packages/consumer/node_modules"));
 }
 
 test("inlines a private package and keeps the dependencies of the consumer external", async () => {
@@ -229,7 +248,7 @@ test("inlines CommonJS packages", async () => {
       "index.js": `exports.value = "transitive";`,
     }),
   });
-  await build(dir);
+  await buildAndUninstall(dir);
   assert.deepEqual(await run(dir, "consumer.cjs.js"), {
     value: "dev,a/b,transitive,json",
   });
@@ -247,7 +266,7 @@ test("inlines ES modules from the node_modules directory of the consumer", async
     "packages/consumer/node_modules/lib/index.mjs": `export * from "./value.mjs";`,
     "packages/consumer/node_modules/lib/value.mjs": `export const value = 1;`,
   });
-  await build(dir);
+  await buildAndUninstall(dir);
   assert.deepEqual(await run(dir, "consumer.cjs.js"), { value: 1 });
 });
 
@@ -267,7 +286,7 @@ test("CommonJS packages use the CommonJS files of the packages that they require
       { exports: { import: "./index.mjs", require: "./index.js" } }
     ),
   });
-  await build(dir);
+  await buildAndUninstall(dir);
   assert.deepEqual(await run(dir, "consumer.cjs.js"), { value: "cjs cjs" });
 });
 
@@ -289,10 +308,29 @@ test("inlines ES modules that use require and compiled helpers", async () => {
       "index.js": `exports.transitive = 1;`,
     }),
   });
-  await build(dir);
+  await buildAndUninstall(dir);
   assert.deepEqual(await run(dir, "consumer.cjs.js"), {
     value: { transitive: 1, path: "a/b" },
   });
+});
+
+test("checks for CommonJS in ES modules are preserved", async () => {
+  const dir = await createProject(
+    inlined("lib"),
+    installedPackage(
+      "lib",
+      {
+        "index.js": js`
+          const freeExports = typeof exports == "object" && exports;
+          export const value = !!freeExports;
+        `,
+      },
+      { module: "index.js" }
+    )
+  );
+  await buildAndUninstall(dir);
+  assert.deepEqual(await run(dir, "consumer.cjs.js"), { value: true });
+  assert.deepEqual(await run(dir, "consumer.esm.js"), { value: false });
 });
 
 test("the browser field can replace a listed package", async () => {
@@ -318,7 +356,7 @@ test("the browser field can replace a listed package", async () => {
       }),
     }
   );
-  await build(dir);
+  await buildAndUninstall(dir);
   assert.deepEqual(await run(dir, "consumer.cjs.js"), { value: "node" });
   assert.deepEqual(await run(dir, "consumer.browser.cjs.js"), {
     value: "browser",
@@ -332,7 +370,7 @@ test("a listed package with the name of a builtin is inlined", async () => {
     }),
     "packages/consumer/src/index.js": `export { value } from "events";`,
   });
-  await build(dir);
+  await buildAndUninstall(dir);
   assert.deepEqual(await run(dir, "consumer.cjs.js"), { value: "installed" });
 });
 
@@ -359,7 +397,7 @@ test("the browser build uses the browser field of an inlined dependency", async 
       { browser: { fs: false, "./node.js": "./browser.js" } }
     )
   );
-  await build(dir);
+  await buildAndUninstall(dir);
   assert.deepEqual(await run(dir, "consumer.cjs.js"), {
     value: "node function",
   });
@@ -400,7 +438,7 @@ test("the conditions of a build are used to resolve inlined dependencies", async
     }
   );
   await fix(dir);
-  await build(dir);
+  await buildAndUninstall(dir);
   assert.deepEqual(await run(dir, "consumer.cjs.js"), {
     value: "default",
     own: "default",
@@ -419,7 +457,7 @@ test("use client directives in inlined dependencies are preserved", async () => 
       "client.js": `"use client";\nexport const value = 1;`,
     })
   );
-  await build(dir);
+  await buildAndUninstall(dir);
   assert.deepEqual(await run(dir, "consumer.cjs.js"), { value: 1 });
   const dist = path.join(dir, "packages/consumer/dist");
   const clientChunk = (await fs.readdir(dist)).find((x) =>
@@ -441,7 +479,7 @@ test("inlined dependencies can be used along with UMD builds", async () => {
     },
     installedPackage("lib", { "index.js": `export const value = 1;` })
   );
-  await build(dir);
+  await buildAndUninstall(dir);
   assert.deepEqual(await run(dir, "consumer.umd.min.js"), { value: 1 });
 });
 
@@ -529,6 +567,21 @@ describe("resolution errors", () => {
         }),
       },
       '"../../internal/lib/src/index.js" assigns to CommonJS exports but it is an ES module after being compiled with Babel so it can\'t be inlined, use ES module syntax instead',
+    ],
+    "circular CommonJS package": [
+      inlined("lib"),
+      installedPackage("lib", {
+        "index.js": `exports.value = require("./other").other;`,
+        "other.js": `exports.other = () => require("./index").value;`,
+      }),
+      '"../../node_modules/lib/index.js" is a CommonJS module that is part of a circular dependency so it can\'t be inlined',
+    ],
+    "unlisted package with the name of a builtin": [
+      inlined("lib"),
+      installedPackage("lib", {
+        "index.js": `exports.value = require("string_decoder/");`,
+      }),
+      '"string_decoder/" is imported by "../../node_modules/lib/index.js" in the inlined package "lib" but the package is not specified in dependencies, peerDependencies or preconstruct.inlinedDependencies',
     ],
     "CommonJS package with a directive": [
       inlined("lib"),
@@ -635,7 +688,7 @@ describe("declarations", () => {
       import { getValue } from "lib";
       export const value: number = getValue().value;
     `);
-    await build(dir);
+    await buildAndUninstall(dir);
     assert.deepEqual(await run(dir, "consumer.cjs.js"), { value: 1 });
   });
 

@@ -154,9 +154,10 @@ export function inlinedCommonjs(
   pkg: Package,
   isExternalPackage: (source: string) => boolean
 ): Plugin {
-  const commonjs = cjs({
-    sourceMap: false,
-    // require calls would be left in the output otherwise
+  const options = { sourceMap: false, extensions: [...EXTENSIONS, ".mjs"] };
+  const commonjs = cjs(options) as Plugin & FunctionHooks;
+  const mixedCommonjs = cjs({
+    ...options,
     transformMixedEsModules: true,
   }) as Plugin & FunctionHooks;
   return {
@@ -170,15 +171,27 @@ export function inlinedCommonjs(
       ) {
         return null;
       }
-      const transformed = commonjs.transform.call(this, code, id) as {
+      // calls to require in an ES module would be left in the output if they weren't converted
+      // but converting other ES modules breaks checks like typeof exports === "object"
+      const plugin = /(^|[^\w$.])require\s*\(/.test(code)
+        ? mixedCommonjs
+        : commonjs;
+      const transformed = plugin.transform.call(this, code, id) as {
         syntheticNamedExports?: boolean | string;
       } | null;
       // Babel can add imports of its helpers to a CommonJS module
       // and that turns it into an ES module so its exports would be lost
       if (
         !isInNodeModules(id) &&
-        transformed?.syntheticNamedExports === false &&
-        /\b(module\.exports|exports\.\w+)\s*=[^=]/.test(code)
+        !transformed?.syntheticNamedExports &&
+        /\b(module\.exports|exports\.\w+)\s*=[^=]|\.defineProperty\(exports\b/.test(
+          code
+        ) &&
+        !((this.parse(
+          code
+        ) as unknown) as import("estree").Program).body.some((x) =>
+          x.type.startsWith("Export")
+        )
       ) {
         throw new FatalError(
           `"${normalizePath(
@@ -200,6 +213,15 @@ export function inlinedCommonjs(
           !!getInlinedDependency(module) && !!module?.syntheticNamedExports
         );
       };
+      const isCircular = (id: string) => {
+        const reachable = new Set(this.getModuleInfo(id)?.importedIds);
+        for (const importedId of reachable) {
+          for (const x of this.getModuleInfo(importedId)?.importedIds ?? []) {
+            reachable.add(x);
+          }
+        }
+        return reachable.has(id);
+      };
       for (const id of this.getModuleIds()) {
         const module = this.getModuleInfo(id)!;
         const filename = normalizePath(path.relative(pkg.directory, id));
@@ -218,6 +240,13 @@ export function inlinedCommonjs(
         if (isInlinedCommonjs(id) && module.meta.directivePreservedFile) {
           throw new FatalError(
             `"${filename}" has a "${module.meta.directivePreservedFile}" directive but CommonJS modules with directives can't be inlined`,
+            pkg.name
+          );
+        }
+        // require calls are hoisted so modules in a cycle could run in the wrong order
+        if (isInlinedCommonjs(id) && isCircular(id)) {
+          throw new FatalError(
+            `"${filename}" is a CommonJS module that is part of a circular dependency so it can't be inlined`,
             pkg.name
           );
         }

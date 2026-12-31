@@ -90,12 +90,16 @@ export let getRollupConfig = (
     options.kind === "node-prod" ||
     options.kind === "conditions"
   ) {
-    external.push(
-      // some packages share their name with a builtin, e.g. events
-      ...builtInModules.filter((name) => !getInlinedDependencyName(pkg, name))
+    // some packages share their name with a builtin, e.g. events
+    const isBuiltin = makeExternalPredicate(
+      builtInModules.filter((name) => !getInlinedDependencyName(pkg, name))
     );
     wrapExternalPredicate = (inner) => (source) =>
-      isSchemeImport(source) || inner(source);
+      isSchemeImport(source) ||
+      inner(source) ||
+      (isBuiltin(source) &&
+        // the trailing slash is how packages import the package instead of the builtin
+        !(hasInlinedDependencies && source.endsWith("/")));
   }
 
   let input: Record<string, string> = {};
@@ -119,7 +123,7 @@ export let getRollupConfig = (
 
   const config: RollupOptions = {
     input,
-    external: wrapExternalPredicate(makeExternalPredicate(external)),
+    external: wrapExternalPredicate(isExternalPackage),
     onwarn: (warning) => {
       if (typeof warning === "string") {
         warnings.add(
