@@ -20,9 +20,9 @@ If the package should be bundled instead, add it to `devDependencies` and to [`p
 
 Preconstruct never silently inlines the dependencies of an [inlined dependency](/configuration#inlined-dependencies). Either add the package to the `dependencies` or `peerDependencies` of the package that you're building so that consumers install it, or add it to `devDependencies` and `preconstruct.inlinedDependencies` to inline it too.
 
-## "{import}" is imported by "{path}" and the package is specified in preconstruct.inlinedDependencies but it could not be resolved {#inlined-dependency-could-not-be-resolved}
+## "{import}" is imported by "{path}" but it could not be resolved, make sure that the package is installed and that it exports this {#inlined-dependency-could-not-be-resolved}
 
-The package isn't installed or the imported file doesn't exist in it. If the package has an `exports` field, make sure that it includes what's being imported.
+The package is in [`preconstruct.inlinedDependencies`](/configuration#inlined-dependencies) but it isn't installed or the imported file doesn't exist in it. If the package has an `exports` field, make sure that it includes what's being imported.
 
 ## "{package}" is specified in preconstruct.inlinedDependencies but it is not specified in devDependencies {#inlined-dependency-is-not-specified-in-devdependencies}
 
@@ -36,7 +36,7 @@ What `require` returns for an external package can't be reliably preserved when 
 
 The exports of a CommonJS module are only fully known when it runs. Export the names that you need explicitly, e.g. `export { something } from "some-package"`.
 
-## the declarations for "{path}" reference "{import}" but "{package}" is specified in preconstruct.inlinedDependencies {#declarations-reference-an-inlined-dependency}
+## the declarations for "{path}" reference "{import}" but types from packages in preconstruct.inlinedDependencies aren't inlined {#declarations-reference-an-inlined-dependency}
 
 Preconstruct inlines code but it doesn't inline types so consumers would get declarations that import a package that they don't have. Declare the types that are part of your public API in the package that you're building and annotate the exports that use types from an inlined dependency.
 

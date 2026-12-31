@@ -9,7 +9,7 @@ import {
 import { Program, ResolvedModuleFull } from "typescript";
 import { FatalError } from "../../errors";
 import { Package } from "../../package";
-import { getPackageNameFromSpecifier } from "../../inlined-dependencies";
+import { getInlinedDependencyName } from "../../inlined-dependencies";
 
 function replaceExt(filename: string) {
   return filename.replace(/(\.d)?\.([cm]?ts|tsx)$/, (match, p1, p2) => {
@@ -57,39 +57,37 @@ function checkTypeImportWithInlinedDependencies(
   pkg: Package,
   filename: string
 ) {
-  const relativeFilename = normalizePath(
-    path.relative(pkg.directory, filename)
-  );
-  const name = getPackageNameFromSpecifier(imported);
-  if (name === undefined) {
-    if (isResolved && imported.startsWith(".")) {
-      throw new FatalError(
-        `the declarations for "${relativeFilename}" reference "${imported}" which is outside of the package directory so it won't be published, types from inlined dependencies can't be used in the public types of a package`,
-        pkg.name
-      );
-    }
-    return;
-  }
-  if (pkg.inlinedDependencies.includes(name)) {
+  const fail = (reason: string) => {
     throw new FatalError(
-      `the declarations for "${relativeFilename}" reference "${imported}" but "${name}" is specified in preconstruct.inlinedDependencies so it won't be installed by consumers, types from inlined dependencies can't be used in the public types of a package`,
+      `the declarations for "${normalizePath(
+        path.relative(pkg.directory, filename)
+      )}" reference "${imported}" but ${reason}`,
       pkg.name
     );
+  };
+  if (getInlinedDependencyName(pkg, imported) !== undefined) {
+    fail(
+      "types from packages in preconstruct.inlinedDependencies aren't inlined so they can't be used in the public types of a package"
+    );
   }
+  // unresolved imports are most likely ambient modules
+  if (!isResolved || imported.startsWith("#")) return;
+  if (imported.startsWith(".")) {
+    fail("it is outside of the package directory so it won't be published");
+  }
+  const name = imported
+    .split("/")
+    .slice(0, imported.startsWith("@") ? 2 : 1)
+    .join("/");
   const typesName = `@types/${name.replace("@", "").replace("/", "__")}`;
-  if (
-    // unresolved imports are most likely ambient modules
-    isResolved &&
-    name !== pkg.name &&
-    ![name, typesName].some(
-      (x) =>
-        pkg.json.dependencies?.[x] !== undefined ||
-        pkg.json.peerDependencies?.[x] !== undefined
-    )
-  ) {
-    throw new FatalError(
-      `the declarations for "${relativeFilename}" reference "${imported}" but the package is not specified in dependencies or peerDependencies so it won't be installed by consumers`,
-      pkg.name
+  const installed = {
+    ...pkg.json.dependencies,
+    ...pkg.json.peerDependencies,
+    [pkg.name]: "",
+  };
+  if (!(name in installed) && !(typesName in installed)) {
+    fail(
+      "the package is not specified in dependencies or peerDependencies so it won't be installed by consumers"
     );
   }
 }

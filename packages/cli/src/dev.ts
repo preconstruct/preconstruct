@@ -23,7 +23,7 @@ import path from "path";
 import normalizePath from "normalize-path";
 import { Entrypoint } from "./entrypoint";
 import { validateProject } from "./validate";
-import { getInlinedSourceDirectories } from "./inlined-dependencies";
+import { findPackageDirectory, isInNodeModules } from "./inlined-dependencies";
 
 let tsExtensionPattern = /\.tsx?$/;
 
@@ -437,9 +437,20 @@ function commonjsRequireHookTemplate(entrypoint: Entrypoint) {
       path.relative(distDirectory, entrypoint.package.project.directory)
     )
   );
-  const inlinedSourceDirectories = getInlinedSourceDirectories(
-    entrypoint.package
-  ).map((x) => normalizePath(path.relative(distDirectory, x)));
+  const { package: pkg } = entrypoint;
+  // the hook only compiles the package itself and packages in this project have their own hook
+  // so nothing else would compile the other packages from this repository
+  const inlinedSourceDirectories = pkg.inlinedDependencies
+    .map((name) => findPackageDirectory(name, pkg.directory))
+    .filter(
+      (directory): directory is string =>
+        directory !== undefined &&
+        !isInNodeModules(directory) &&
+        !pkg.project.packages.some(
+          (x) => normalizePath(x.directory) === directory
+        )
+    )
+    .map((directory) => normalizePath(path.relative(distDirectory, directory)));
   return `"use strict";
 // this file might look strange and you might be wondering what it's for
 // it's lets you import your source files by importing this entrypoint

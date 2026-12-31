@@ -27,7 +27,7 @@ import {
   inlinedCommonjs,
   resolveInlinedDependencies,
 } from "../rollup-plugins/inlined-dependencies";
-import { InlinedModules } from "../inlined-dependencies";
+import { getInlinedDependencyName } from "../inlined-dependencies";
 import { Project } from "../project";
 import flow from "../rollup-plugins/flow";
 
@@ -74,10 +74,8 @@ export let getRollupConfig = (
   external.push(pkg.name);
   const isExternalPackage = makeExternalPredicate(external);
   // UMD builds inline everything besides peerDependencies already
-  const inlinedModules =
-    options.kind !== "umd" && pkg.inlinedDependencies.length
-      ? new InlinedModules(pkg)
-      : undefined;
+  const hasInlinedDependencies =
+    options.kind !== "umd" && pkg.inlinedDependencies.length > 0;
 
   let wrapExternalPredicate = (inner: ExternalPredicate): ExternalPredicate =>
     inner;
@@ -89,7 +87,7 @@ export let getRollupConfig = (
   ) {
     external.push(
       // some packages share their name with a builtin, e.g. events
-      ...builtInModules.filter((name) => !inlinedModules?.isListed(name))
+      ...builtInModules.filter((name) => !getInlinedDependencyName(pkg, name))
     );
     wrapExternalPredicate = (inner) => (source) =>
       isSchemeImport(source) || inner(source);
@@ -167,12 +165,7 @@ export let getRollupConfig = (
       } as Plugin,
       options.kind === "node-prod" && nodeDevProdEntry(),
       (options.kind === "node-prod" || isDefaultConditionsBuild) && flow(),
-      resolveErrorsPlugin(
-        pkg,
-        warnings,
-        options.kind === "umd",
-        inlinedModules
-      ),
+      resolveErrorsPlugin(pkg, warnings, options.kind === "umd"),
       (options.kind === "node-prod" || isDefaultConditionsBuild) &&
         typescriptDeclarations(pkg),
       (options.kind === "node-prod" || options.kind === "conditions") &&
@@ -199,7 +192,7 @@ export let getRollupConfig = (
         cjs({
           include: ["**/node_modules/**", "node_modules/**"],
         }),
-      inlinedModules && inlinedCommonjs(pkg, inlinedModules, isExternalPackage),
+      hasInlinedDependencies && inlinedCommonjs(pkg, isExternalPackage),
 
       rewriteBabelRuntimeHelpers(),
       json({
@@ -209,10 +202,10 @@ export let getRollupConfig = (
         alias({
           entries: getAliases(pkg.project),
         }),
-      inlinedModules &&
+      hasInlinedDependencies &&
         resolveInlinedDependencies(
           pkg,
-          inlinedModules,
+          warnings,
           options.kind === "conditions"
             ? options.conditions
             : options.kind === "browser" || options.kind === "worker"
