@@ -27,7 +27,10 @@ import {
   inlinedCommonjs,
   resolveInlinedDependencies,
 } from "../rollup-plugins/inlined-dependencies";
-import { getInlinedDependencyName } from "../inlined-dependencies";
+import {
+  getInlinedDependencyName,
+  isInNodeModules,
+} from "../inlined-dependencies";
 import { Project } from "../project";
 import flow from "../rollup-plugins/flow";
 
@@ -41,7 +44,9 @@ const makeExternalPredicate = (externalArr: string[]): ExternalPredicate => {
   if (externalArr.length === 0) {
     return () => false;
   }
-  const pattern = new RegExp(`^(${externalArr.join("|")})($|/)`);
+  const pattern = new RegExp(
+    `^(${externalArr.map(escapeForRegex).join("|")})($|/)`
+  );
   return (id: string) => pattern.test(id);
 };
 
@@ -133,7 +138,8 @@ export let getRollupConfig = (
           break;
         }
         case "THIS_IS_UNDEFINED": {
-          if (options.kind === "umd") {
+          // compiled packages often have helpers like (this && this.__assign)
+          if (options.kind === "umd" || isInNodeModules(warning.loc!.file!)) {
             return;
           }
           warnings.add(

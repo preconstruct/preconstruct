@@ -4,7 +4,7 @@ import normalizePath from "normalize-path";
 import path from "path";
 import { CustomPluginOptions, Plugin, PluginHooks } from "rollup";
 import { EXTENSIONS } from "../constants";
-import { BatchError, FatalError } from "../errors";
+import { FatalError } from "../errors";
 import {
   findPackageDirectory,
   getInlinedDependencyName,
@@ -34,8 +34,6 @@ export function getInlinedDependency(
   return module?.meta.inlinedDependency;
 }
 
-const commonjsExternalSuffix = "?commonjs-external";
-
 /** Resolves imports of inlined dependencies along with the imports between the modules inside of them. */
 export function resolveInlinedDependencies(
   pkg: Package,
@@ -43,7 +41,7 @@ export function resolveInlinedDependencies(
   conditions: string[]
 ): Plugin {
   const nodeResolve = resolve({
-    extensions: [".mjs", ...EXTENSIONS, ".cjs", ".json"],
+    extensions: [...EXTENSIONS, ".mjs", ".cjs", ".json"],
     exportConditions: conditions,
     browser: conditions.includes("browser"),
     // builtins that aren't external in a given build can still be replaced by the browser field of an inlined dependency
@@ -105,18 +103,28 @@ export function resolveInlinedDependencies(
       const resolved =
         directory === undefined
           ? null
-          : await nodeResolve.resolveId.call(this, request, importer, opts);
+          : await nodeResolve.resolveId.call(this, request, importer, {
+              ...opts,
+              custom: {
+                ...opts.custom,
+                "node-resolve": {
+                  // only modules converted from CommonJS have this
+                  isRequire: !!this.getModuleInfo(importer)
+                    ?.syntheticNamedExports,
+                },
+              },
+            });
       // the browser field can replace a module with an empty one
       if (typeof resolved === "string") return resolved;
-      const pathInPackage =
-        resolved && normalizePath(resolved.id).startsWith(`${directory}/`)
-          ? normalizePath(resolved.id).slice(directory!.length)
-          : undefined;
-      if (
-        !resolved ||
-        pathInPackage === undefined ||
-        isInNodeModules(pathInPackage)
-      ) {
+      const id = resolved ? normalizePath(resolved.id) : undefined;
+      // the browser field can also replace a listed package with a module of the importing package
+      const owner = [inlinedDependency, importerDependency].find(
+        (x) =>
+          x?.directory &&
+          id?.startsWith(`${x.directory}/`) &&
+          !isInNodeModules(id.slice(x.directory.length))
+      );
+      if (!resolved || !owner) {
         return fail(
           name !== undefined
             ? "it could not be resolved, make sure that the package is installed and that it exports this"
@@ -125,12 +133,18 @@ export function resolveInlinedDependencies(
             : "the package is not specified in dependencies, peerDependencies or preconstruct.inlinedDependencies"
         );
       }
-      if (!/\.([cm]?js|jsx|tsx?|json)$/.test(pathInPackage)) {
+      // packages in node_modules aren't compiled
+      const [isAllowed, extensions] = isInNodeModules(id!)
+        ? [/\.([cm]?js|json)$/, ".js, .mjs, .cjs and .json"]
+        : [/\.([tj]sx?|json)$/, ".js, .jsx, .ts, .tsx and .json"];
+      if (!isAllowed.test(id!)) {
         return fail(
-          "only .js, .mjs, .cjs, .jsx, .ts, .tsx and .json files can be inlined"
+          `it resolves to "${normalizePath(
+            path.relative(pkg.directory, resolved.id)
+          )}" and only ${extensions} files can be inlined from there`
         );
       }
-      return { ...resolved, meta };
+      return { ...resolved, meta: { inlinedDependency: owner } };
     },
   };
 }
@@ -140,36 +154,14 @@ export function inlinedCommonjs(
   pkg: Package,
   isExternalPackage: (source: string) => boolean
 ): Plugin {
-  const commonjs = cjs({ sourceMap: false }) as Plugin & FunctionHooks;
+  const commonjs = cjs({
+    sourceMap: false,
+    // require calls would be left in the output otherwise
+    transformMixedEsModules: true,
+  }) as Plugin & FunctionHooks;
   return {
     ...commonjs,
     name: "inlined-commonjs",
-    async resolveId(source, importer, opts) {
-      const resolved = await commonjs.resolveId.call(
-        this,
-        source,
-        importer,
-        opts
-      );
-      if (
-        resolved &&
-        typeof resolved === "object" &&
-        resolved.id.endsWith(commonjsExternalSuffix)
-      ) {
-        const required = resolved.id.slice(1, -commonjsExternalSuffix.length);
-        if (isExternalPackage(required)) {
-          // the converted module would get the default export of the external package
-          // and that's not what require returns if that package is an ES module or was compiled from one
-          throw new FatalError(
-            `"${required}" is required by "${normalizePath(
-              path.relative(pkg.directory, importer!)
-            )}" but inlined CommonJS modules can only require Node.js builtins and other inlined dependencies, not packages in dependencies or peerDependencies`,
-            pkg.name
-          );
-        }
-      }
-      return resolved;
-    },
     transform(code, id) {
       // virtual modules have to go through the plugin because it waits to know whether they are CommonJS
       if (
@@ -178,10 +170,28 @@ export function inlinedCommonjs(
       ) {
         return null;
       }
-      return commonjs.transform.call(this, code, id);
+      const transformed = commonjs.transform.call(this, code, id) as {
+        syntheticNamedExports?: boolean | string;
+      } | null;
+      // Babel can add imports of its helpers to a CommonJS module
+      // and that turns it into an ES module so its exports would be lost
+      if (
+        !isInNodeModules(id) &&
+        transformed?.syntheticNamedExports === false &&
+        /\b(module\.exports|exports\.\w+)\s*=[^=]/.test(code)
+      ) {
+        throw new FatalError(
+          `"${normalizePath(
+            path.relative(pkg.directory, id)
+          )}" assigns to CommonJS exports but it is an ES module after being compiled with Babel so it can't be inlined, use ES module syntax instead`,
+          pkg.name
+        );
+      }
+      return transformed as any;
     },
+    // these cases would build successfully but the output would be broken,
     // the exports of a CommonJS module aren't fully known at build time
-    // so Rollup would silently drop them when a module has an export * from it
+    // so Rollup drops them when they're exported from another chunk or with export *
     async buildEnd(error) {
       if (error) return;
       const isInlinedCommonjs = (id: string) => {
@@ -190,35 +200,40 @@ export function inlinedCommonjs(
           !!getInlinedDependency(module) && !!module?.syntheticNamedExports
         );
       };
-      const ids = [...this.getModuleIds()].filter((id) => !id.startsWith("\0"));
-      if (!ids.some(isInlinedCommonjs)) return;
-      const errors: FatalError[] = [];
-      for (const id of ids) {
-        const ast = this.getModuleInfo(id)?.ast as
-          | import("estree").Program
-          | null
-          | undefined;
+      for (const id of this.getModuleIds()) {
+        const module = this.getModuleInfo(id)!;
+        const filename = normalizePath(path.relative(pkg.directory, id));
+        const required = /^\0(.+)\?commonjs-external$/.exec(id)?.[1];
+        if (required !== undefined && isExternalPackage(required)) {
+          // the converted module would get the default export of the external package
+          // and that's not what require returns if that package is an ES module or was compiled from one
+          throw new FatalError(
+            `"${required}" is required by "${normalizePath(
+              path.relative(pkg.directory, module.importers[0])
+            )}" but inlined modules can only require Node.js builtins and other inlined dependencies, not packages in dependencies or peerDependencies`,
+            pkg.name
+          );
+        }
+        if (id.startsWith("\0")) continue;
+        if (isInlinedCommonjs(id) && module.meta.directivePreservedFile) {
+          throw new FatalError(
+            `"${filename}" has a "${module.meta.directivePreservedFile}" directive but CommonJS modules with directives can't be inlined`,
+            pkg.name
+          );
+        }
+        const ast = module.ast as import("estree").Program | null;
         for (const node of ast?.body ?? []) {
           if (node.type !== "ExportAllDeclaration" || node.exported) continue;
           const source = node.source.value as string;
           const resolved = await this.resolve(source, id);
-          if (
-            resolved &&
-            !resolved.external &&
-            isInlinedCommonjs(resolved.id)
-          ) {
-            errors.push(
-              new FatalError(
-                `"${normalizePath(
-                  path.relative(pkg.directory, id)
-                )}" has \`export * from "${source}"\` but that is an inlined CommonJS module so its exports can't be determined, export the names that you need explicitly instead`,
-                pkg.name
-              )
+          if (resolved && isInlinedCommonjs(resolved.id)) {
+            throw new FatalError(
+              `"${filename}" has \`export * from "${source}"\` but that is an inlined CommonJS module so its exports can't be determined, export the names that you need explicitly instead`,
+              pkg.name
             );
           }
         }
       }
-      if (errors.length) throw new BatchError(errors);
     },
   };
 }

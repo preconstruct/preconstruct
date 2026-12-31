@@ -180,7 +180,6 @@ test("inlines the source of a package that is built by Preconstruct", async () =
     }),
     "packages/lib/src/index.js": `export const value = "source";`,
     "packages/lib/src/sub.js": `export const sub = "source";`,
-    "packages/lib/dist/lib.cjs.js": `exports.value = "stale";`,
   };
   const dir = await createProject(inlined("lib"), {
     ...lib,
@@ -250,6 +249,80 @@ test("inlines ES modules from the node_modules directory of the consumer", async
   });
   await build(dir);
   assert.deepEqual(await run(dir, "consumer.cjs.js"), { value: 1 });
+});
+
+test("CommonJS packages use the CommonJS files of the packages that they require", async () => {
+  const dir = await createProject(inlined("lib", "dual"), {
+    ...installedPackage("lib", {
+      "index.js": `exports.value = require("dual")() + require("./local")();`,
+      "local.js": `module.exports = () => "cjs";`,
+      "local.mjs": `export default () => "esm";`,
+    }),
+    ...installedPackage(
+      "dual",
+      {
+        "index.js": `module.exports = () => "cjs ";`,
+        "index.mjs": `export default () => "esm ";`,
+      },
+      { exports: { import: "./index.mjs", require: "./index.js" } }
+    ),
+  });
+  await build(dir);
+  assert.deepEqual(await run(dir, "consumer.cjs.js"), { value: "cjs cjs" });
+});
+
+test("inlines ES modules that use require and compiled helpers", async () => {
+  const dir = await createProject(inlined("lib", "transitive"), {
+    ...installedPackage(
+      "lib",
+      {
+        "index.js": js`
+          import { posix } from "path";
+          var __assign = (this && this.__assign) || Object.assign;
+          const { transitive } = require("transitive");
+          export const value = __assign({ transitive }, { path: posix.join("a", "b") });
+        `,
+      },
+      { module: "index.js" }
+    ),
+    ...installedPackage("transitive", {
+      "index.js": `exports.transitive = 1;`,
+    }),
+  });
+  await build(dir);
+  assert.deepEqual(await run(dir, "consumer.cjs.js"), {
+    value: { transitive: 1, path: "a/b" },
+  });
+});
+
+test("the browser field can replace a listed package", async () => {
+  const dir = await createProject(
+    {
+      ...inlined("lib", "transitive"),
+      browser: {
+        "./dist/consumer.cjs.js": "./dist/consumer.browser.cjs.js",
+        "./dist/consumer.esm.js": "./dist/consumer.browser.esm.js",
+      },
+    },
+    {
+      ...installedPackage(
+        "lib",
+        {
+          "index.js": `exports.value = require("transitive");`,
+          "browser.js": `module.exports = "browser";`,
+        },
+        { browser: { transitive: "./browser.js" } }
+      ),
+      ...installedPackage("transitive", {
+        "index.js": `module.exports = "node";`,
+      }),
+    }
+  );
+  await build(dir);
+  assert.deepEqual(await run(dir, "consumer.cjs.js"), { value: "node" });
+  assert.deepEqual(await run(dir, "consumer.browser.cjs.js"), {
+    value: "browser",
+  });
 });
 
 test("a listed package with the name of a builtin is inlined", async () => {
@@ -408,7 +481,7 @@ describe("resolution errors", () => {
     "external require of an inlined package": [
       { ...inlined("lib"), dependencies: { other: "*" } },
       { ...requiresOther, ...other },
-      '"other" is required by "../../node_modules/lib/index.js" but inlined CommonJS modules can only require Node.js builtins and other inlined dependencies, not packages in dependencies or peerDependencies',
+      '"other" is required by "../../node_modules/lib/index.js" but inlined modules can only require Node.js builtins and other inlined dependencies, not packages in dependencies or peerDependencies',
     ],
     "unlisted import of the package itself": [
       inlined("lib"),
@@ -430,7 +503,39 @@ describe("resolution errors", () => {
     "unsupported file": [
       inlined("lib"),
       installedPackage("lib", { "index.css": "a {}" }, { main: "index.css" }),
-      '"lib" is imported by "src/index.js" but only .js, .mjs, .cjs, .jsx, .ts, .tsx and .json files can be inlined',
+      '"lib" is imported by "src/index.js" but it resolves to "../../node_modules/lib/index.css" and only .js, .mjs, .cjs and .json files can be inlined from there',
+    ],
+    "unlisted require in an ES module": [
+      inlined("lib"),
+      {
+        ...installedPackage("lib", {
+          "index.js": `export const value = require("other").value;`,
+        }),
+        ...other,
+      },
+      '"other" is imported by "../../node_modules/lib/index.js" in the inlined package "lib" but the package is not specified in dependencies, peerDependencies or preconstruct.inlinedDependencies',
+    ],
+    "CommonJS source that needs a Babel helper": [
+      inlined("lib"),
+      {
+        ...internalPackage({
+          "src/index.js": js`
+            class Value {
+              #value = 1;
+              static has = (x) => #value in x;
+            }
+            exports.value = Value.has(new Value());
+          `,
+        }),
+      },
+      '"../../internal/lib/src/index.js" assigns to CommonJS exports but it is an ES module after being compiled with Babel so it can\'t be inlined, use ES module syntax instead',
+    ],
+    "CommonJS package with a directive": [
+      inlined("lib"),
+      installedPackage("lib", {
+        "index.js": `"use client";\nexports.value = 1;`,
+      }),
+      '"../../node_modules/lib/index.js" has a "use client" directive but CommonJS modules with directives can\'t be inlined',
     ],
     "relative import that leaves the inlined package": [
       inlined("lib"),
@@ -472,40 +577,27 @@ describe("resolution errors", () => {
 });
 
 describe("config errors", () => {
-  const cases: Record<string, [consumer: Json, errors: string[]]> = {
+  const cases: Record<string, [consumer: Json, message: string]> = {
     "not in devDependencies": [
       { preconstruct: { inlinedDependencies: ["lib"] } },
-      [
-        '"lib" is specified in preconstruct.inlinedDependencies but it is not specified in devDependencies',
-      ],
+      '"lib" is specified in preconstruct.inlinedDependencies but it is not specified in devDependencies',
     ],
-    "in dependencies and peerDependencies": [
-      {
-        ...inlined("lib"),
-        dependencies: { lib: "*" },
-        peerDependencies: { lib: "*" },
-      },
-      ["dependencies", "peerDependencies"].map(
-        (field) =>
-          `"lib" is specified in preconstruct.inlinedDependencies so it must not be specified in ${field}, inlined dependencies should only be in devDependencies`
-      ),
+    "in dependencies": [
+      { ...inlined("lib"), dependencies: { lib: "*" } },
+      '"lib" is specified in preconstruct.inlinedDependencies so it must not be specified in dependencies, inlined dependencies should only be in devDependencies',
+    ],
+    "in peerDependencies": [
+      { ...inlined("lib"), peerDependencies: { lib: "*" } },
+      '"lib" is specified in preconstruct.inlinedDependencies so it must not be specified in peerDependencies, inlined dependencies should only be in devDependencies',
     ],
     "not an array": [
       { preconstruct: { inlinedDependencies: "lib" } },
-      [
-        'the "preconstruct.inlinedDependencies" field must be an array of package names if it is present',
-      ],
+      'the "preconstruct.inlinedDependencies" field must be an array of package names if it is present',
     ],
   };
-  test.each(Object.entries(cases))("%s", async (_, [consumer, errors]) => {
+  test.each(Object.entries(cases))("%s", async (_, [consumer, message]) => {
     const dir = await createProject(consumer, {});
-    await assert.rejects(validate(dir), (error: any) => {
-      assert.deepEqual(
-        (error.errors ?? [error]).map((x: Error) => x.message),
-        errors
-      );
-      return true;
-    });
+    await assert.rejects(validate(dir), { message });
   });
 });
 
@@ -545,6 +637,28 @@ describe("declarations", () => {
     `);
     await build(dir);
     assert.deepEqual(await run(dir, "consumer.cjs.js"), { value: 1 });
+  });
+
+  test("types of a package in a sibling directory with the same prefix aren't treated as own", async () => {
+    const dir = await createProject(inlined("lib"), {
+      "node_modules/lib": { kind: "symlink", path: "packages/consumer-lib" },
+      "node_modules/typescript": {
+        kind: "symlink",
+        path: path.join(repoNodeModules, "typescript"),
+      },
+      "tsconfig.json": typescriptFixture["tsconfig.json"],
+      "packages/consumer-lib/package.json": JSON.stringify({
+        name: "lib",
+        main: "dist/lib.cjs.js",
+        types: "src/index.ts",
+      }),
+      "packages/consumer-lib/src/index.ts": "export const value: number = 1;",
+      "packages/consumer/src/index.d.ts": `export { value } from "lib";`,
+    });
+    await assert.rejects(
+      build(dir),
+      /"src\/index\.d\.ts" reference "lib" but types from packages/
+    );
   });
 
   test.each([

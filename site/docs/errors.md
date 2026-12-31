@@ -28,7 +28,7 @@ The package is in [`preconstruct.inlinedDependencies`](/configuration#inlined-de
 
 [Inlined dependencies](/configuration#inlined-dependencies) are only necessary to build a package so they must be in `devDependencies`. They must not be in `dependencies` or `peerDependencies` because consumers would install a package that is already bundled.
 
-## "{import}" is required by "{path}" but inlined CommonJS modules can only require Node.js builtins and other inlined dependencies {#inlined-commonjs-modules-cant-require-external-packages}
+## "{import}" is required by "{path}" but inlined modules can only require Node.js builtins and other inlined dependencies {#inlined-commonjs-modules-cant-require-external-packages}
 
 What `require` returns for an external package can't be reliably preserved when a CommonJS module is converted to an ES module. Add the CommonJS package to `dependencies` instead of inlining it or inline the package that it requires too.
 

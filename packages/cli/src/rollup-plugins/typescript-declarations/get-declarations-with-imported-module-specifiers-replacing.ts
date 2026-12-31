@@ -1,5 +1,6 @@
 import normalizePath from "normalize-path";
 import path from "path";
+import builtInModules from "builtin-modules";
 import {
   EmittedDeclarationOutput,
   getDeclarationsForFile,
@@ -71,7 +72,13 @@ function checkTypeImportWithInlinedDependencies(
     );
   }
   // unresolved imports are most likely ambient modules
-  if (!isResolved || imported.startsWith("#")) return;
+  if (
+    !isResolved ||
+    imported.startsWith("#") ||
+    builtInModules.includes(imported)
+  ) {
+    return;
+  }
   if (imported.startsWith(".")) {
     fail("it is outside of the package directory so it won't be published");
   }
@@ -118,7 +125,7 @@ export function getDeclarationsWithImportedModuleSpecifiersReplacing(
       const resolvedModule = resolveModuleName(imported, filename);
       if (
         !resolvedModule ||
-        !resolvedModule.resolvedFileName.startsWith(normalizedPkgDir) ||
+        !resolvedModule.resolvedFileName.startsWith(`${normalizedPkgDir}/`) ||
         resolvedModule.resolvedFileName.startsWith(normalizedPkgDirNodeModules)
       ) {
         if (resolvedModule && checkTypeDependencies) {
