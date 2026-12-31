@@ -14,11 +14,7 @@ This is an unhandled error from Rollup(the bundler Preconstruct uses) which coul
 
 Preconstruct requires that all packages that are imported by a package be specified in dependencies or peerDependencies. This is to avoid the mistake of publishing a package that imports a package that isn't specified in its dependencies causing a consumer to be unable to use the package.
 
-If the package should be bundled instead, add it to `devDependencies` and to [`preconstruct.inlinedDependencies`](/configuration#inlined-dependencies).
-
-## "{import}" is imported by "{path}" in the inlined package "{package}" but the package is not specified in dependencies, peerDependencies or preconstruct.inlinedDependencies {#import-is-imported-by-path-in-the-inlined-package}
-
-Preconstruct never silently inlines the dependencies of an [inlined dependency](/configuration#inlined-dependencies). Either add the package to the `dependencies` or `peerDependencies` of the package that you're building so that consumers install it, or add it to `devDependencies` and `preconstruct.inlinedDependencies` to inline it too.
+If the package should be bundled instead, add it to `devDependencies` and to [`preconstruct.inlinedDependencies`](/configuration#inlined-dependencies). This also applies to packages that are imported by an inlined dependency, they're never inlined silently.
 
 ## "{import}" is imported by "{path}" but it could not be resolved, make sure that the package is installed and that it exports this {#inlined-dependency-could-not-be-resolved}
 
@@ -27,14 +23,6 @@ The package is in [`preconstruct.inlinedDependencies`](/configuration#inlined-de
 ## "{package}" is specified in preconstruct.inlinedDependencies but it is not specified in devDependencies {#inlined-dependency-is-not-specified-in-devdependencies}
 
 [Inlined dependencies](/configuration#inlined-dependencies) are only necessary to build a package so they must be in `devDependencies`. They must not be in `dependencies` or `peerDependencies` because consumers would install a package that is already bundled.
-
-## "{import}" is required by "{path}" but inlined modules can only require Node.js builtins and other inlined dependencies {#inlined-commonjs-modules-cant-require-external-packages}
-
-What `require` returns for an external package can't be reliably preserved when a CommonJS module is converted to an ES module. Add the CommonJS package to `dependencies` instead of inlining it or inline the package that it requires too.
-
-## "{path}" has \`export \* from "{import}"\` but that is an inlined CommonJS module so its exports can't be determined {#export-all-from-an-inlined-commonjs-module}
-
-The exports of a CommonJS module are only fully known when it runs. Export the names that you need explicitly, e.g. `export { something } from "some-package"`.
 
 ## the declarations for "{path}" reference "{import}" but types from packages in preconstruct.inlinedDependencies aren't inlined {#declarations-reference-an-inlined-dependency}
 

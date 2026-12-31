@@ -212,15 +212,6 @@ test("inlines the source of a package that is built by Preconstruct", async () =
     value: "source",
     sub: "source",
   });
-
-  await fs.writeFile(
-    path.join(dir, "packages/consumer/src/index.js"),
-    `export { value } from "lib/dist/lib.cjs.js";`
-  );
-  await assert.rejects(build(dir), {
-    message:
-      '🎁 consumer "lib/dist/lib.cjs.js" is imported by "src/index.js" but it is not an entrypoint of "lib"',
-  });
 });
 
 test("inlines CommonJS packages", async () => {
@@ -262,116 +253,29 @@ test("inlines ES modules from the node_modules directory of the consumer", async
     "packages/consumer/node_modules/lib/package.json": JSON.stringify({
       name: "lib",
       exports: { import: "./index.mjs", require: "./nope.js" },
+      imports: { "#value": "./value.mjs" },
     }),
-    "packages/consumer/node_modules/lib/index.mjs": `export * from "./value.mjs";`,
+    "packages/consumer/node_modules/lib/index.mjs": `export * from "#value";`,
     "packages/consumer/node_modules/lib/value.mjs": `export const value = 1;`,
   });
   await buildAndUninstall(dir);
   assert.deepEqual(await run(dir, "consumer.cjs.js"), { value: 1 });
 });
 
-test("CommonJS packages use the CommonJS files of the packages that they require", async () => {
-  const dir = await createProject(inlined("lib", "dual"), {
-    ...installedPackage("lib", {
-      "index.js": `exports.value = require("dual")() + require("./local")();`,
-      "local.js": `module.exports = () => "cjs";`,
-      "local.mjs": `export default () => "esm";`,
-    }),
-    ...installedPackage(
-      "dual",
-      {
-        "index.js": `module.exports = () => "cjs ";`,
-        "index.mjs": `export default () => "esm ";`,
-      },
-      { exports: { import: "./index.mjs", require: "./index.js" } }
-    ),
-  });
-  await buildAndUninstall(dir);
-  assert.deepEqual(await run(dir, "consumer.cjs.js"), { value: "cjs cjs" });
-});
-
-test("inlines ES modules that use require and compiled helpers", async () => {
-  const dir = await createProject(inlined("lib", "transitive"), {
-    ...installedPackage(
-      "lib",
-      {
-        "index.js": js`
-          import { posix } from "path";
-          var __assign = (this && this.__assign) || Object.assign;
-          const { transitive } = require("transitive");
-          export const value = __assign({ transitive }, { path: posix.join("a", "b") });
-        `,
-      },
-      { module: "index.js" }
-    ),
-    ...installedPackage("transitive", {
-      "index.js": `exports.transitive = 1;`,
-    }),
-  });
-  await buildAndUninstall(dir);
-  assert.deepEqual(await run(dir, "consumer.cjs.js"), {
-    value: { transitive: 1, path: "a/b" },
-  });
-});
-
-test("checks for CommonJS in ES modules are preserved", async () => {
+test("inlines ES modules with compiled helpers", async () => {
   const dir = await createProject(
     inlined("lib"),
-    installedPackage(
-      "lib",
-      {
-        "index.js": js`
-          const freeExports = typeof exports == "object" && exports;
-          export const value = !!freeExports;
-        `,
-      },
-      { module: "index.js" }
-    )
+    installedPackage("lib", {
+      "index.js": js`
+        var __assign = (this && this.__assign) || Object.assign;
+        export const value = __assign({ a: 1 }, { b: 2 });
+      `,
+    })
   );
   await buildAndUninstall(dir);
-  assert.deepEqual(await run(dir, "consumer.cjs.js"), { value: true });
-  assert.deepEqual(await run(dir, "consumer.esm.js"), { value: false });
-});
-
-test("the browser field can replace a listed package", async () => {
-  const dir = await createProject(
-    {
-      ...inlined("lib", "transitive"),
-      browser: {
-        "./dist/consumer.cjs.js": "./dist/consumer.browser.cjs.js",
-        "./dist/consumer.esm.js": "./dist/consumer.browser.esm.js",
-      },
-    },
-    {
-      ...installedPackage(
-        "lib",
-        {
-          "index.js": `exports.value = require("transitive");`,
-          "browser.js": `module.exports = "browser";`,
-        },
-        { browser: { transitive: "./browser.js" } }
-      ),
-      ...installedPackage("transitive", {
-        "index.js": `module.exports = "node";`,
-      }),
-    }
-  );
-  await buildAndUninstall(dir);
-  assert.deepEqual(await run(dir, "consumer.cjs.js"), { value: "node" });
-  assert.deepEqual(await run(dir, "consumer.browser.cjs.js"), {
-    value: "browser",
+  assert.deepEqual(await run(dir, "consumer.cjs.js"), {
+    value: { a: 1, b: 2 },
   });
-});
-
-test("a listed package with the name of a builtin is inlined", async () => {
-  const dir = await createProject(inlined("events"), {
-    ...installedPackage("events", {
-      "index.js": `export const value = "installed";`,
-    }),
-    "packages/consumer/src/index.js": `export { value } from "events";`,
-  });
-  await buildAndUninstall(dir);
-  assert.deepEqual(await run(dir, "consumer.cjs.js"), { value: "installed" });
 });
 
 test("the browser build uses the browser field of an inlined dependency", async () => {
@@ -509,17 +413,12 @@ describe("resolution errors", () => {
     "unlisted import of an inlined package": [
       inlined("lib"),
       { ...importsOther, ...other },
-      '"other" is imported by "../../internal/lib/src/index.js" in the inlined package "lib" but the package is not specified in dependencies, peerDependencies or preconstruct.inlinedDependencies',
+      '"other" is imported by "../../internal/lib/src/index.js" but the package is not specified in dependencies or peerDependencies',
     ],
     "unlisted require of an inlined package": [
       inlined("lib"),
       { ...requiresOther, ...other },
-      '"other" is imported by "../../node_modules/lib/index.js" in the inlined package "lib" but the package is not specified in dependencies, peerDependencies or preconstruct.inlinedDependencies',
-    ],
-    "external require of an inlined package": [
-      { ...inlined("lib"), dependencies: { other: "*" } },
-      { ...requiresOther, ...other },
-      '"other" is required by "../../node_modules/lib/index.js" but inlined modules can only require Node.js builtins and other inlined dependencies, not packages in dependencies or peerDependencies',
+      '"other" is imported by "../../node_modules/lib/index.js" but the package is not specified in dependencies or peerDependencies',
     ],
     "unlisted import of the package itself": [
       inlined("lib"),
@@ -538,68 +437,6 @@ describe("resolution errors", () => {
       {},
       '"lib" is imported by "src/index.js" but it could not be resolved, make sure that the package is installed and that it exports this',
     ],
-    "unsupported file": [
-      inlined("lib"),
-      installedPackage("lib", { "index.css": "a {}" }, { main: "index.css" }),
-      '"lib" is imported by "src/index.js" but it resolves to "../../node_modules/lib/index.css" and only .js, .mjs, .cjs and .json files can be inlined from there',
-    ],
-    "unlisted require in an ES module": [
-      inlined("lib"),
-      {
-        ...installedPackage("lib", {
-          "index.js": `export const value = require("other").value;`,
-        }),
-        ...other,
-      },
-      '"other" is imported by "../../node_modules/lib/index.js" in the inlined package "lib" but the package is not specified in dependencies, peerDependencies or preconstruct.inlinedDependencies',
-    ],
-    "CommonJS source that needs a Babel helper": [
-      inlined("lib"),
-      {
-        ...internalPackage({
-          "src/index.js": js`
-            class Value {
-              #value = 1;
-              static has = (x) => #value in x;
-            }
-            exports.value = Value.has(new Value());
-          `,
-        }),
-      },
-      '"../../internal/lib/src/index.js" assigns to CommonJS exports but it is an ES module after being compiled with Babel so it can\'t be inlined, use ES module syntax instead',
-    ],
-    "circular CommonJS package": [
-      inlined("lib"),
-      installedPackage("lib", {
-        "index.js": `exports.value = require("./other").other;`,
-        "other.js": `exports.other = () => require("./index").value;`,
-      }),
-      '"../../node_modules/lib/index.js" is a CommonJS module that is part of a circular dependency so it can\'t be inlined',
-    ],
-    "unlisted package with the name of a builtin": [
-      inlined("lib"),
-      installedPackage("lib", {
-        "index.js": `exports.value = require("string_decoder/");`,
-      }),
-      '"string_decoder/" is imported by "../../node_modules/lib/index.js" in the inlined package "lib" but the package is not specified in dependencies, peerDependencies or preconstruct.inlinedDependencies',
-    ],
-    "CommonJS package with a directive": [
-      inlined("lib"),
-      installedPackage("lib", {
-        "index.js": `"use client";\nexports.value = 1;`,
-      }),
-      '"../../node_modules/lib/index.js" has a "use client" directive but CommonJS modules with directives can\'t be inlined',
-    ],
-    "relative import that leaves the inlined package": [
-      inlined("lib"),
-      {
-        ...internalPackage({
-          "src/index.js": `export { value } from "../../../packages/consumer/src/value";`,
-        }),
-        "packages/consumer/src/value.js": "export const value = 1;",
-      },
-      '"../../../packages/consumer/src/value" is imported by "../../internal/lib/src/index.js" in the inlined package "lib" but it could not be resolved to a module inside of that package',
-    ],
     "relative import of an inlined package": [
       inlined("lib"),
       {
@@ -610,14 +447,6 @@ describe("resolution errors", () => {
         `,
       },
       'all relative imports in a package should only import modules inside of their package directory but "src/index.js" is importing "../../../internal/lib/src/index"',
-    ],
-    "export * from a CommonJS package": [
-      inlined("lib"),
-      {
-        ...installedPackage("lib", { "index.js": "exports.value = 1;" }),
-        "packages/consumer/src/index.js": `export * from "lib";`,
-      },
-      '"src/index.js" has `export * from "lib"` but that is an inlined CommonJS module so its exports can\'t be determined, export the names that you need explicitly instead',
     ],
   };
   test.each(Object.entries(cases))(

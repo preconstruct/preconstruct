@@ -23,14 +23,7 @@ import { inlineProcessEnvNodeEnv } from "../rollup-plugins/inline-process-env-no
 import normalizePath from "normalize-path";
 import { serverComponentsPlugin } from "../rollup-plugins/server-components";
 import { resolveErrorsPlugin } from "../rollup-plugins/resolve";
-import {
-  inlinedCommonjs,
-  resolveInlinedDependencies,
-} from "../rollup-plugins/inlined-dependencies";
-import {
-  getInlinedDependencyName,
-  isInNodeModules,
-} from "../inlined-dependencies";
+import { isInNodeModules } from "../inlined-dependencies";
 import { Project } from "../project";
 import flow from "../rollup-plugins/flow";
 
@@ -44,9 +37,7 @@ const makeExternalPredicate = (externalArr: string[]): ExternalPredicate => {
   if (externalArr.length === 0) {
     return () => false;
   }
-  const pattern = new RegExp(
-    `^(${externalArr.map(escapeForRegex).join("|")})($|/)`
-  );
+  const pattern = new RegExp(`^(${externalArr.join("|")})($|/)`);
   return (id: string) => pattern.test(id);
 };
 
@@ -77,10 +68,6 @@ export let getRollupConfig = (
     external.push(...Object.keys(pkg.json.dependencies));
   }
   external.push(pkg.name);
-  const isExternalPackage = makeExternalPredicate(external);
-  // UMD builds inline everything besides peerDependencies already
-  const hasInlinedDependencies =
-    options.kind !== "umd" && pkg.inlinedDependencies.length > 0;
 
   let wrapExternalPredicate = (inner: ExternalPredicate): ExternalPredicate =>
     inner;
@@ -90,16 +77,9 @@ export let getRollupConfig = (
     options.kind === "node-prod" ||
     options.kind === "conditions"
   ) {
-    // some packages share their name with a builtin, e.g. events
-    const isBuiltin = makeExternalPredicate(
-      builtInModules.filter((name) => !getInlinedDependencyName(pkg, name))
-    );
+    external.push(...builtInModules);
     wrapExternalPredicate = (inner) => (source) =>
-      isSchemeImport(source) ||
-      inner(source) ||
-      (isBuiltin(source) &&
-        // the trailing slash is how packages import the package instead of the builtin
-        !(hasInlinedDependencies && source.endsWith("/")));
+      isSchemeImport(source) || inner(source);
   }
 
   let input: Record<string, string> = {};
@@ -117,13 +97,17 @@ export let getRollupConfig = (
     ] = entrypoint.source;
   }
 
+  const hasInlinedDependencies =
+    options.kind !== "umd" && pkg.inlinedDependencies.length > 0;
+  const loadsDependencies = options.kind === "umd" || hasInlinedDependencies;
+
   let warnings = new Set<string>();
   const isDefaultConditionsBuild =
     options.kind === "conditions" && options.conditions.length === 0;
 
   const config: RollupOptions = {
     input,
-    external: wrapExternalPredicate(isExternalPackage),
+    external: wrapExternalPredicate(makeExternalPredicate(external)),
     onwarn: (warning) => {
       if (typeof warning === "string") {
         warnings.add(
@@ -198,37 +182,33 @@ export let getRollupConfig = (
           }
         })(),
       }),
-      options.kind === "umd" &&
+      loadsDependencies &&
         cjs({
-          include: ["**/node_modules/**", "node_modules/**"],
+          include: /\/node_modules\//,
         }),
-      hasInlinedDependencies && inlinedCommonjs(pkg, isExternalPackage),
 
       rewriteBabelRuntimeHelpers(),
       json({
         namedExports: false,
       }),
-      options.kind === "umd" &&
+      loadsDependencies &&
         alias({
           entries: getAliases(pkg.project),
         }),
-      hasInlinedDependencies &&
-        resolveInlinedDependencies(
-          pkg,
-          warnings,
-          options.kind === "conditions"
-            ? options.conditions
-            : options.kind === "browser" || options.kind === "worker"
-            ? [options.kind]
-            : []
-        ),
       resolve({
         extensions: EXTENSIONS,
         exportConditions:
-          options.kind === "conditions" ? options.conditions : undefined,
-        // only umd builds will actually load dependencies which is where this browser flag actually makes a difference
-        browser: options.kind === "umd",
-        moduleDirectories: options.kind === "umd" ? ["node_modules"] : [],
+          options.kind === "conditions"
+            ? options.conditions
+            : hasInlinedDependencies &&
+              (options.kind === "browser" || options.kind === "worker")
+            ? [options.kind]
+            : undefined,
+        // this browser flag only makes a difference in builds that load dependencies
+        browser:
+          options.kind === "umd" ||
+          (hasInlinedDependencies && options.kind === "browser"),
+        moduleDirectories: loadsDependencies ? ["node_modules"] : [],
       }),
       options.kind === "umd" && inlineProcessEnvNodeEnv({ sourceMap: true }),
       options.kind === "umd" &&

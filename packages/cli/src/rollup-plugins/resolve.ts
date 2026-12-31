@@ -3,7 +3,10 @@ import { FatalError } from "../errors";
 import { Plugin } from "rollup";
 import normalizePath from "normalize-path";
 import path from "path";
-import { getInlinedDependency } from "./inlined-dependencies";
+import {
+  getInlinedDependencyName,
+  isInNodeModules,
+} from "../inlined-dependencies";
 
 const allowedExtensionRegex = /\.([tj]sx?|json)$/;
 
@@ -12,14 +15,52 @@ export function resolveErrorsPlugin(
   warnings: Set<string>,
   isUmd: boolean
 ): Plugin {
+  const isOwnModule = (id: string) =>
+    normalizePath(id).startsWith(`${normalizePath(pkg.directory)}/`) &&
+    !isInNodeModules(id);
   return {
     name: "resolve-errors",
     async resolveId(source, importer) {
       let resolved = await this.resolve(source, importer, {
         skipSelf: true,
       });
+      if (
+        !isUmd &&
+        pkg.inlinedDependencies.length > 0 &&
+        !resolved?.external &&
+        !source.startsWith("\0") &&
+        !resolved?.id.startsWith("\0")
+      ) {
+        const isPackageImport =
+          !/^[.#]/.test(source) && !path.isAbsolute(source);
+        const isListed =
+          isPackageImport &&
+          getInlinedDependencyName(pkg, source) !== undefined;
+        if (resolved === null && isListed) {
+          warnings.add(
+            `"${source}" is imported by "${normalizePath(
+              path.relative(pkg.directory, importer!)
+            )}" but it could not be resolved, make sure that the package is installed and that it exports this`
+          );
+          return false;
+        }
+        if (resolved !== null && !isOwnModule(resolved.id)) {
+          if (
+            isListed ||
+            // packages in the project are aliased to the absolute paths of their source
+            path.isAbsolute(source) ||
+            (!isPackageImport && importer && !isOwnModule(importer))
+          ) {
+            return resolved;
+          }
+          // the package is installed but it must not be inlined without being listed
+          if (isPackageImport) resolved = null;
+        }
+      }
       if (resolved === null) {
         if (!source.startsWith(".")) {
+          // this repeats an import that was already reported for the module with the require call
+          if (!isUmd && importer?.endsWith("?commonjs-external")) return false;
           warnings.add(
             `"${source}" is imported ${
               importer
@@ -39,15 +80,6 @@ export function resolveErrorsPlugin(
       }
 
       if (source.startsWith("\0") || resolved.id.startsWith("\0")) {
-        return resolved;
-      }
-      if (
-        // these were already checked when they were resolved
-        getInlinedDependency(resolved) ||
-        // modules with directives can become the root of a chunk
-        (importer === undefined &&
-          getInlinedDependency(this.getModuleInfo(resolved.id)))
-      ) {
         return resolved;
       }
       if (resolved.id.startsWith(pkg.directory)) {
