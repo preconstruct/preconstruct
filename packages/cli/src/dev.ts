@@ -23,6 +23,7 @@ import path from "path";
 import normalizePath from "normalize-path";
 import { Entrypoint } from "./entrypoint";
 import { validateProject } from "./validate";
+import { getInlinedSourceDirectories } from "./inlined-dependencies";
 
 let tsExtensionPattern = /\.tsx?$/;
 
@@ -423,6 +424,22 @@ function commonjsRequireHookTemplate(entrypoint: Entrypoint) {
   let entrypointPath = normalizePath(
     path.relative(distDirectory, entrypoint.source)
   );
+  const hookPath = JSON.stringify(
+    normalizePath(
+      path.relative(
+        distDirectory,
+        path.dirname(require.resolve("@preconstruct/hook"))
+      )
+    )
+  );
+  const relativeProjectDirectory = JSON.stringify(
+    normalizePath(
+      path.relative(distDirectory, entrypoint.package.project.directory)
+    )
+  );
+  const inlinedSourceDirectories = getInlinedSourceDirectories(
+    entrypoint.package
+  ).map((x) => normalizePath(path.relative(distDirectory, x)));
   return `"use strict";
 // this file might look strange and you might be wondering what it's for
 // it's lets you import your source files by importing this entrypoint
@@ -433,24 +450,26 @@ function commonjsRequireHookTemplate(entrypoint: Entrypoint) {
 // but you can still require this module and it'll be compiled
 
 // this bit of code imports the require hook and registers it
-let unregister = require(${JSON.stringify(
-    normalizePath(
-      path.relative(
-        distDirectory,
-        path.dirname(require.resolve("@preconstruct/hook"))
-      )
-    )
-  )}).___internalHook(typeof __dirname === 'undefined' ? undefined : __dirname, ${JSON.stringify(
-    normalizePath(
-      path.relative(distDirectory, entrypoint.package.project.directory)
-    )
-  )}, ${JSON.stringify(
+let unregister = require(${hookPath}).___internalHook(typeof __dirname === 'undefined' ? undefined : __dirname, ${relativeProjectDirectory}, ${JSON.stringify(
     normalizePath(path.relative(distDirectory, entrypoint.package.directory))
   )});
-
+${
+  inlinedSourceDirectories.length
+    ? `
+// this compiles the source of the packages in preconstruct.inlinedDependencies
+let unregisterInlined = ${JSON.stringify(
+        inlinedSourceDirectories
+      )}.map((directory) => require(${hookPath}).___internalHook(typeof __dirname === 'undefined' ? undefined : __dirname, ${relativeProjectDirectory}, directory));
+`
+    : ""
+}
 // this re-exports the source file
 module.exports = require(${JSON.stringify(entrypointPath)});
 
 unregister();
-`;
+${
+  inlinedSourceDirectories.length
+    ? "unregisterInlined.forEach((unregister) => unregister());\n"
+    : ""
+}`;
 }

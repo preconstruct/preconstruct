@@ -1,4 +1,4 @@
-import { FatalError, FixableError } from "./errors";
+import { BatchError, FatalError, FixableError } from "./errors";
 import resolveFrom from "resolve-from";
 import chalk from "chalk";
 import { errors } from "./messages";
@@ -10,10 +10,33 @@ let keys: <Obj>(obj: Obj) => (keyof Obj)[] = Object.keys;
 
 let unsafeRequire = require;
 
+function validateInlinedDependencies(pkg: Package) {
+  const fatalErrors: FatalError[] = [];
+  for (const name of new Set(pkg.inlinedDependencies)) {
+    for (const field of ["dependencies", "peerDependencies"] as const) {
+      if (pkg.json[field]?.[name] !== undefined) {
+        fatalErrors.push(
+          new FatalError(errors.inlinedDependencyInField(name, field), pkg.name)
+        );
+      }
+    }
+    if (pkg.json.devDependencies?.[name] === undefined) {
+      fatalErrors.push(
+        new FatalError(errors.inlinedDependencyNotInDev(name), pkg.name)
+      );
+    }
+  }
+  if (fatalErrors.length) {
+    throw new BatchError(fatalErrors);
+  }
+}
+
 export function validatePackage(pkg: Package) {
   if (pkg.entrypoints.length === 0) {
     throw new FatalError(errors.noEntrypoints, pkg.name);
   }
+
+  validateInlinedDependencies(pkg);
 
   let fields = {
     // main is intentionally not here, since it's always required

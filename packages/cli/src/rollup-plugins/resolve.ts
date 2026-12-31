@@ -3,13 +3,15 @@ import { FatalError } from "../errors";
 import { Plugin } from "rollup";
 import normalizePath from "normalize-path";
 import path from "path";
+import { InlinedModules } from "../inlined-dependencies";
 
 const allowedExtensionRegex = /\.([tj]sx?|json)$/;
 
 export function resolveErrorsPlugin(
   pkg: Package,
   warnings: Set<string>,
-  isUmd: boolean
+  isUmd: boolean,
+  inlinedModules: InlinedModules | undefined
 ): Plugin {
   return {
     name: "resolve-errors",
@@ -17,6 +19,28 @@ export function resolveErrorsPlugin(
       let resolved = await this.resolve(source, importer, {
         skipSelf: true,
       });
+      const importerDependency = inlinedModules?.getDependency(importer);
+      if (
+        inlinedModules &&
+        !source.startsWith(".") &&
+        !source.startsWith("\0") &&
+        (resolved === null || (importerDependency && resolved.external))
+      ) {
+        const relativeImporter =
+          importer && normalizePath(path.relative(pkg.directory, importer));
+        if (inlinedModules.isListed(source)) {
+          warnings.add(
+            `"${source}" is imported by "${relativeImporter}" and the package is specified in preconstruct.inlinedDependencies but it could not be resolved, make sure that it is installed and that it exports "${source}"`
+          );
+          return false;
+        }
+        if (importerDependency) {
+          warnings.add(
+            `"${source}" is imported by "${relativeImporter}" in the inlined package "${importerDependency.name}" but the package is not specified in dependencies, peerDependencies or preconstruct.inlinedDependencies`
+          );
+          return false;
+        }
+      }
       if (resolved === null) {
         if (!source.startsWith(".")) {
           warnings.add(
@@ -40,7 +64,21 @@ export function resolveErrorsPlugin(
       if (source.startsWith("\0") || resolved.id.startsWith("\0")) {
         return resolved;
       }
-      if (resolved.id.startsWith(pkg.directory)) {
+      const resolvedDependency = inlinedModules?.getDependency(resolved.id);
+      if (
+        resolvedDependency &&
+        // there is no importer when the module is the root of a chunk
+        (importer === undefined ||
+          resolvedDependency === importerDependency ||
+          inlinedModules?.isListed(source))
+      ) {
+        return resolved;
+      }
+      if (
+        !resolvedDependency &&
+        !importerDependency &&
+        resolved.id.startsWith(pkg.directory)
+      ) {
         if (!resolved.external && !allowedExtensionRegex.test(resolved.id)) {
           warnings.add(
             `only .ts, .tsx, .js, .jsx, and .json files can be imported but "${source}" is imported in ${

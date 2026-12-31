@@ -23,6 +23,13 @@ export let errors = {
   missingBrowserConditionWithFieldPresent: `the exports field is configured and the browser field exists in this package but it is not specified in the preconstruct.exports.envConditions field`,
   missingBrowserFieldWithConditionPresent: `the exports field is configured and the browser condition is set in preconstruct.exports.envConditions but the field is not present at the top-level`,
   noModuleFieldWithExportsField: `when using the exports field, the module field must also be specified`,
+  inlinedDependencyInField: (
+    name: string,
+    field: "dependencies" | "peerDependencies"
+  ) =>
+    `"${name}" is specified in preconstruct.inlinedDependencies so it must not be specified in ${field}, inlined dependencies should only be in devDependencies`,
+  inlinedDependencyNotInDev: (name: string) =>
+    `"${name}" is specified in preconstruct.inlinedDependencies but it is not specified in devDependencies`,
 };
 
 export let confirms = {

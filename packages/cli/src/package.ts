@@ -159,10 +159,12 @@ export class Package extends Item<{
     };
     tsconfig?: string;
     entrypoints?: JSONValue;
+    inlinedDependencies?: JSONValue;
   };
   exports?: Record<string, ExportsConditions | string>;
   dependencies?: Record<string, string>;
   peerDependencies?: Record<string, string>;
+  devDependencies?: Record<string, string>;
   imports?: JSONValue;
 }> {
   project!: Project;
@@ -188,6 +190,22 @@ export class Package extends Item<{
       this.name
     );
   }
+
+  /** The names of the packages that should be inlined into the CommonJS and ESM builds */
+  get inlinedDependencies(): string[] {
+    const { inlinedDependencies = [] } = this.json.preconstruct;
+    if (
+      Array.isArray(inlinedDependencies) &&
+      inlinedDependencies.every((x): x is string => typeof x === "string")
+    ) {
+      return inlinedDependencies;
+    }
+    throw new FatalError(
+      'the "preconstruct.inlinedDependencies" field must be an array of package names if it is present',
+      this.name
+    );
+  }
+
   static async create(
     directory: string,
     project: Project,

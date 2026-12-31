@@ -9,6 +9,7 @@ import {
 import { Program, ResolvedModuleFull } from "typescript";
 import { FatalError } from "../../errors";
 import { Package } from "../../package";
+import { getPackageNameFromSpecifier } from "../../inlined-dependencies";
 
 function replaceExt(filename: string) {
   return filename.replace(/(\.d)?\.([cm]?ts|tsx)$/, (match, p1, p2) => {
@@ -46,6 +47,53 @@ function checkTypeImportDeclaredInDeps(
   }
 }
 
+/**
+ * Inlined code brings types that can't be imported by consumers,
+ * unlike the code itself those types aren't inlined so they can't be used in declarations.
+ */
+function checkTypeImportWithInlinedDependencies(
+  imported: string,
+  isResolved: boolean,
+  pkg: Package,
+  filename: string
+) {
+  const relativeFilename = normalizePath(
+    path.relative(pkg.directory, filename)
+  );
+  const name = getPackageNameFromSpecifier(imported);
+  if (name === undefined) {
+    if (isResolved && imported.startsWith(".")) {
+      throw new FatalError(
+        `the declarations for "${relativeFilename}" reference "${imported}" which is outside of the package directory so it won't be published, types from inlined dependencies can't be used in the public types of a package`,
+        pkg.name
+      );
+    }
+    return;
+  }
+  if (pkg.inlinedDependencies.includes(name)) {
+    throw new FatalError(
+      `the declarations for "${relativeFilename}" reference "${imported}" but "${name}" is specified in preconstruct.inlinedDependencies so it won't be installed by consumers, types from inlined dependencies can't be used in the public types of a package`,
+      pkg.name
+    );
+  }
+  const typesName = `@types/${name.replace("@", "").replace("/", "__")}`;
+  if (
+    // unresolved imports are most likely ambient modules
+    isResolved &&
+    name !== pkg.name &&
+    ![name, typesName].some(
+      (x) =>
+        pkg.json.dependencies?.[x] !== undefined ||
+        pkg.json.peerDependencies?.[x] !== undefined
+    )
+  ) {
+    throw new FatalError(
+      `the declarations for "${relativeFilename}" reference "${imported}" but the package is not specified in dependencies or peerDependencies so it won't be installed by consumers`,
+      pkg.name
+    );
+  }
+}
+
 export function getDeclarationsWithImportedModuleSpecifiersReplacing(
   typescript: TS,
   program: Program,
@@ -65,6 +113,7 @@ export function getDeclarationsWithImportedModuleSpecifiersReplacing(
   );
   const emitted: EmittedDeclarationOutput[] = [];
   const { checkTypeDependencies } = pkg.project.experimentalFlags;
+  const hasInlinedDependencies = pkg.inlinedDependencies.length > 0;
 
   for (const filename of depQueue) {
     const handleImport = (imported: string): string => {
@@ -94,6 +143,15 @@ export function getDeclarationsWithImportedModuleSpecifiersReplacing(
           );
         }
 
+        if (hasInlinedDependencies) {
+          checkTypeImportWithInlinedDependencies(
+            imported,
+            !!resolvedModule,
+            pkg,
+            filename
+          );
+        }
+
         return imported;
       }
 
@@ -118,6 +176,22 @@ export function getDeclarationsWithImportedModuleSpecifiersReplacing(
       diagnosticsHost,
       handleImport
     );
+
+    if (hasInlinedDependencies) {
+      // these aren't imports so they're not visited when module specifiers are replaced
+      const {
+        typeReferenceDirectives,
+        importedFiles,
+      } = typescript.preProcessFile(output.types.content, true, false);
+      for (const reference of [...typeReferenceDirectives, ...importedFiles]) {
+        checkTypeImportWithInlinedDependencies(
+          reference.fileName,
+          false,
+          pkg,
+          filename
+        );
+      }
+    }
 
     emitted.push(output);
   }

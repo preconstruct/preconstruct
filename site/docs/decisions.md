@@ -15,6 +15,16 @@ Anything that is imported with a relative path is not marked as external and is 
 
 Preconstruct reads a given package's package.json and looks for the `dependencies` and `peerDependencies` fields and anything imports from packages in either `dependencies` or `peerDependencies` is marked as external. For imports to a package which isn't specified in `dependencies` or `peerDependencies`, an error is thrown prompting the user to add that package.
 
+The exception to this is packages that are listed in [`preconstruct.inlinedDependencies`](/configuration#inlined-dependencies), they're bundled like the modules inside of the package.
+
+### Why aren't all `devDependencies` bundled in CJS and ESM bundles? {#why-arent-all-devdependencies-bundled-in-cjs-and-esm-bundles}
+
+It's easy to start importing a package that was only used in tests and to forget to move it from `devDependencies` to `dependencies`. Bundling it silently would hide that mistake so inlining a dependency has to be an explicit choice. The same applies to dependencies of inlined dependencies, they're never inlined unless they're listed too.
+
+### Why isn't the top-level `inlinedDependencies` field used to choose what to inline? {#why-isnt-the-top-level-inlineddependencies-field-used-to-choose-what-to-inline}
+
+The top-level [`inlinedDependencies`](https://github.com/e18e/ecosystem-issues/issues/237) field tells registries and other tools which exact versions of packages are included in a published package. A private package can't be found in a registry so it doesn't belong there but it's the most common thing to inline. The exact versions would also have to be updated every time that an inlined dependency is updated and builds would fail until that was done.
+
 ### How does Preconstruct know what to bundle in UMD bundles and what to make external? {#how-does-preconstruct-know-what-to-bundle-in-umd-bundles-and-what-to-make-external}
 
 UMD bundles operate slightly differently to CJS and ESM bundles. Rather than marking `dependencies` and `peerDependencies` as external, only `peerDependencies` is marked as external. This difference exists so that changes to `dependencies` are not breaking changes for UMD users.
