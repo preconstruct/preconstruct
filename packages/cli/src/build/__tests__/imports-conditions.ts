@@ -56,6 +56,7 @@ test("imports conditions", async () => {
         "./package.json": "./package.json",
       },
       preconstruct: {
+        transpiler: "babel",
         exports: {
           importConditionDefaultExport: "default",
         },
@@ -123,18 +124,13 @@ test("imports conditions", async () => {
     export declare function something(): void;
 
     ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ dist/scope-pkg.browser.cjs.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
-    'use strict';
-
-    Object.defineProperty(exports, '__esModule', { value: true });
-
+    "use strict";
+    Object.defineProperty(exports, "__esModule", { value: true });
+    // src/something.ts
     function something() {
-      console.log("a");
+    	console.log("a");
     }
-
-    {
-      console.log("browser");
-    }
-
+    console.log("browser");
     exports.something = something;
 
     ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ dist/scope-pkg.browser.cjs.mjs ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
@@ -143,21 +139,14 @@ test("imports conditions", async () => {
     } from "./scope-pkg.browser.cjs.js";
 
     ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ dist/scope-pkg.browser.development.cjs.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
-    'use strict';
-
-    Object.defineProperty(exports, '__esModule', { value: true });
-
+    "use strict";
+    Object.defineProperty(exports, "__esModule", { value: true });
+    // src/something.ts
     function something() {
-      console.log("a");
+    	console.log("a");
     }
-
-    {
-      console.log("development");
-    }
-    {
-      console.log("browser");
-    }
-
+    console.log("development");
+    console.log("browser");
     exports.something = something;
 
     ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ dist/scope-pkg.browser.development.cjs.mjs ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
@@ -166,28 +155,20 @@ test("imports conditions", async () => {
     } from "./scope-pkg.browser.development.cjs.js";
 
     ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ dist/scope-pkg.browser.development.esm.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
+    // src/something.ts
     function something() {
-      console.log("a");
+    	console.log("a");
     }
-
-    {
-      console.log("development");
-    }
-    {
-      console.log("browser");
-    }
-
+    console.log("development");
+    console.log("browser");
     export { something };
 
     ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ dist/scope-pkg.browser.esm.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
+    // src/something.ts
     function something() {
-      console.log("a");
+    	console.log("a");
     }
-
-    {
-      console.log("browser");
-    }
-
+    console.log("browser");
     export { something };
 
     ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ dist/scope-pkg.cjs.d.mts ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
@@ -199,14 +180,12 @@ test("imports conditions", async () => {
     //# sourceMappingURL=data:application/json;charset=utf-8;base64,eyJ2ZXJzaW9uIjozLCJmaWxlIjoic2NvcGUtcGtnLmNqcy5kLnRzIiwic291cmNlUm9vdCI6IiIsInNvdXJjZXMiOlsiLi9kZWNsYXJhdGlvbnMvc3JjL2luZGV4LmQudHMiXSwibmFtZXMiOltdLCJtYXBwaW5ncyI6IkFBQUEifQ==
 
     ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ dist/scope-pkg.cjs.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
-    'use strict';
-
-    Object.defineProperty(exports, '__esModule', { value: true });
-
+    "use strict";
+    Object.defineProperty(exports, "__esModule", { value: true });
+    // src/something.ts
     function something() {
-      console.log("a");
+    	console.log("a");
     }
-
     exports.something = something;
 
     ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ dist/scope-pkg.cjs.mjs ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
@@ -215,18 +194,13 @@ test("imports conditions", async () => {
     } from "./scope-pkg.cjs.js";
 
     ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ dist/scope-pkg.development.cjs.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
-    'use strict';
-
-    Object.defineProperty(exports, '__esModule', { value: true });
-
+    "use strict";
+    Object.defineProperty(exports, "__esModule", { value: true });
+    // src/something.ts
     function something() {
-      console.log("a");
+    	console.log("a");
     }
-
-    {
-      console.log("development");
-    }
-
+    console.log("development");
     exports.something = something;
 
     ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ dist/scope-pkg.development.cjs.mjs ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
@@ -235,21 +209,18 @@ test("imports conditions", async () => {
     } from "./scope-pkg.development.cjs.js";
 
     ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ dist/scope-pkg.development.esm.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
+    // src/something.ts
     function something() {
-      console.log("a");
+    	console.log("a");
     }
-
-    {
-      console.log("development");
-    }
-
+    console.log("development");
     export { something };
 
     ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ dist/scope-pkg.esm.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
+    // src/something.ts
     function something() {
-      console.log("a");
+    	console.log("a");
     }
-
     export { something };
 
   `);
@@ -408,6 +379,7 @@ test("import with #something inside import type type arguments", async () => {
         "./package.json": "./package.json",
       },
       preconstruct: {
+        transpiler: "babel",
         exports: {
           importConditionDefaultExport: "default",
         },
@@ -466,14 +438,13 @@ test("import with #something inside import type type arguments", async () => {
     //# sourceMappingURL=data:application/json;charset=utf-8;base64,eyJ2ZXJzaW9uIjozLCJmaWxlIjoic2NvcGUtcGtnLmNqcy5kLnRzIiwic291cmNlUm9vdCI6IiIsInNvdXJjZXMiOlsiLi9kZWNsYXJhdGlvbnMvc3JjL2luZGV4LmQudHMiXSwibmFtZXMiOltdLCJtYXBwaW5ncyI6IkFBQUEifQ==
 
     ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ dist/scope-pkg.cjs.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
-    'use strict';
-
+    "use strict";
+    Object.defineProperty(exports, "__esModule", { value: true });
 
     ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ dist/scope-pkg.cjs.mjs ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
     import "./scope-pkg.cjs.js";
 
     ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ dist/scope-pkg.esm.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
-
 
   `);
 });

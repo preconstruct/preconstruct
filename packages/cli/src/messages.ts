@@ -22,6 +22,11 @@ export let errors = {
     `all entrypoints in a package must have the same fields and one entrypoint in this package has a ${field} field but you've declined the fix`,
   missingBrowserConditionWithFieldPresent: `the exports field is configured and the browser field exists in this package but it is not specified in the preconstruct.exports.envConditions field`,
   missingBrowserFieldWithConditionPresent: `the exports field is configured and the browser condition is set in preconstruct.exports.envConditions but the field is not present at the top-level`,
+  babelConfigWithoutTranspiler: (babelConfig: string) =>
+    `a Babel config was found at ${babelConfig} but Preconstruct compiles with Oxc by default. please set the ${PKG_JSON_CONFIG_FIELD}.transpiler field in the package.json of the project to "babel" to keep compiling with your Babel config or to "oxc" to compile with Oxc and ignore the Babel config`,
+  oxcOptionsWithBabel: `the ${PKG_JSON_CONFIG_FIELD}.oxc field cannot be used when the ${PKG_JSON_CONFIG_FIELD}.transpiler field of the project is "babel"`,
+  projectLevelOnly: (field: "transpiler" | "typescript") =>
+    `the ${PKG_JSON_CONFIG_FIELD}.${field} field can only be configured at the project level`,
   noModuleFieldWithExportsField: `when using the exports field, the module field must also be specified`,
 };
 
@@ -55,6 +60,11 @@ export let confirms = {
 export let inputs = {
   getUmdName: "what should the name used for UMD bundles be?",
   getSource: "what should the source file for this entrypoint be?",
+};
+
+export let selects = {
+  getTranspiler: (babelConfig: string) =>
+    `a Babel config was found at ${babelConfig}, what should Preconstruct compile your code with?`,
 };
 
 export let infos = {

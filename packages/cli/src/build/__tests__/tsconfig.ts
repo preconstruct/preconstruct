@@ -21,9 +21,7 @@ test("should build with custom tsconfig filename in standalone package", async (
         tsconfig: "tsconfig.build.json",
       },
     }),
-    ".babelrc": JSON.stringify({
-      presets: [require.resolve("@babel/preset-typescript")],
-    }),
+
     node_modules: {
       kind: "symlink",
       path: repoNodeModules,
@@ -54,12 +52,10 @@ test("should build with custom tsconfig filename in standalone package", async (
     //# sourceMappingURL=data:application/json;charset=utf-8;base64,eyJ2ZXJzaW9uIjozLCJmaWxlIjoidHlwZXNjcmlwdC1jdXN0b20tY29uZmlnLmNqcy5kLnRzIiwic291cmNlUm9vdCI6IiIsInNvdXJjZXMiOlsiLi9kZWNsYXJhdGlvbnMvc3JjL2luZGV4LmQudHMiXSwibmFtZXMiOltdLCJtYXBwaW5ncyI6IkFBQUEifQ==
 
     ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ typescript-custom-config.cjs.dev.js, typescript-custom-config.cjs.prod.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
-    'use strict';
-
-    Object.defineProperty(exports, '__esModule', { value: true });
-
+    "use strict";
+    Object.defineProperty(exports, "__esModule", { value: true });
+    // src/index.ts
     const thing = "custom-config";
-
     exports.thing = thing;
 
     ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ typescript-custom-config.cjs.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
@@ -72,8 +68,8 @@ test("should build with custom tsconfig filename in standalone package", async (
     }
 
     ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ typescript-custom-config.esm.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
+    // src/index.ts
     const thing = "custom-config";
-
     export { thing };
 
   `);
@@ -95,9 +91,7 @@ test("should fail to build with invalid custom tsconfig filename in standalone p
         tsconfig: "tsconfig.invalid.json",
       },
     }),
-    ".babelrc": JSON.stringify({
-      presets: [require.resolve("@babel/preset-typescript")],
-    }),
+
     node_modules: {
       kind: "symlink",
       path: repoNodeModules,
@@ -148,9 +142,7 @@ test("should build with custom tsconfig filename in monorepo package", async () 
         packages: ["packages/*"],
       },
     }),
-    ".babelrc": JSON.stringify({
-      presets: [require.resolve("@babel/preset-typescript")],
-    }),
+
     node_modules: {
       kind: "symlink",
       path: repoNodeModules,
@@ -190,12 +182,10 @@ test("should build with custom tsconfig filename in monorepo package", async () 
     //# sourceMappingURL=data:application/json;charset=utf-8;base64,eyJ2ZXJzaW9uIjozLCJmaWxlIjoicGtnLWEuY2pzLmQudHMiLCJzb3VyY2VSb290IjoiIiwic291cmNlcyI6WyIuL2RlY2xhcmF0aW9ucy9zcmMvaW5kZXguZC50cyJdLCJuYW1lcyI6W10sIm1hcHBpbmdzIjoiQUFBQSJ9
 
     ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ pkg-a.cjs.dev.js, pkg-a.cjs.prod.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
-    'use strict';
-
-    Object.defineProperty(exports, '__esModule', { value: true });
-
+    "use strict";
+    Object.defineProperty(exports, "__esModule", { value: true });
+    // packages/pkg-a/src/index.ts
     const thing = "monorepo-custom-config";
-
     exports.thing = thing;
 
     ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ pkg-a.cjs.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
@@ -208,8 +198,8 @@ test("should build with custom tsconfig filename in monorepo package", async () 
     }
 
     ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ pkg-a.esm.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
+    // packages/pkg-a/src/index.ts
     const thing = "monorepo-custom-config";
-
     export { thing };
 
   `);
@@ -228,9 +218,7 @@ test("should build a monorepo package with custom tsconfig located in a relative
         packages: ["packages/*"],
       },
     }),
-    ".babelrc": JSON.stringify({
-      presets: [require.resolve("@babel/preset-typescript")],
-    }),
+
     node_modules: {
       kind: "symlink",
       path: repoNodeModules,
@@ -271,12 +259,10 @@ test("should build a monorepo package with custom tsconfig located in a relative
     //# sourceMappingURL=data:application/json;charset=utf-8;base64,eyJ2ZXJzaW9uIjozLCJmaWxlIjoicGtnLWEuY2pzLmQudHMiLCJzb3VyY2VSb290IjoiIiwic291cmNlcyI6WyIuL2RlY2xhcmF0aW9ucy9zcmMvaW5kZXguZC50cyJdLCJuYW1lcyI6W10sIm1hcHBpbmdzIjoiQUFBQSJ9
 
     ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ pkg-a.cjs.dev.js, pkg-a.cjs.prod.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
-    'use strict';
-
-    Object.defineProperty(exports, '__esModule', { value: true });
-
+    "use strict";
+    Object.defineProperty(exports, "__esModule", { value: true });
+    // packages/pkg-a/src/index.ts
     const thing = "monorepo-custom-config";
-
     exports.thing = thing;
 
     ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ pkg-a.cjs.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
@@ -289,8 +275,8 @@ test("should build a monorepo package with custom tsconfig located in a relative
     }
 
     ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ pkg-a.esm.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
+    // packages/pkg-a/src/index.ts
     const thing = "monorepo-custom-config";
-
     export { thing };
 
   `);
@@ -309,9 +295,7 @@ test("should fail to build a monorepo package with relative folder and invalid t
         packages: ["packages/*"],
       },
     }),
-    ".babelrc": JSON.stringify({
-      presets: [require.resolve("@babel/preset-typescript")],
-    }),
+
     node_modules: {
       kind: "symlink",
       path: repoNodeModules,
@@ -356,9 +340,7 @@ test("should fail to build with invalid custom tsconfig filename in monorepo pac
         packages: ["packages/*"],
       },
     }),
-    ".babelrc": JSON.stringify({
-      presets: [require.resolve("@babel/preset-typescript")],
-    }),
+
     node_modules: {
       kind: "symlink",
       path: repoNodeModules,

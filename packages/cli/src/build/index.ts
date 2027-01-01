@@ -1,7 +1,6 @@
 import { Package } from "../package";
 import { Project } from "../project";
 import path from "path";
-import { rollup, OutputAsset, OutputChunk, OutputOptions } from "rollup";
 import * as logger from "../logger";
 import * as fs from "fs-extra";
 import {
@@ -10,88 +9,47 @@ import {
   ScopelessError,
   BatchError,
 } from "../errors";
-import { getRollupConfigs } from "./config";
+import { getRolldownConfigs } from "./config";
 import { createWorker, destroyWorker } from "../worker-client";
 import { validateProject } from "../validate";
-import { cleanProjectBeforeBuild } from "./utils";
-
-// https://github.com/rollup/rollup/blob/28ffcf4c4a2ab4323091f63944b2a609b7bcd701/src/utils/sourceMappingURL.ts
-// this looks ridiculous, but it prevents sourcemap tooling from mistaking
-// this for an actual sourceMappingURL
-let SOURCEMAPPING_URL = "sourceMa";
-SOURCEMAPPING_URL += "ppingURL";
-
-// https://github.com/rollup/rollup/blob/28ffcf4c4a2ab4323091f63944b2a609b7bcd701/src/rollup/rollup.ts#L333-L356
-function writeOutputFile(
-  outputFile: OutputAsset | OutputChunk,
-  outputOptions: OutputOptions
-): Promise<unknown> {
-  const fileName = path.resolve(
-    outputOptions.dir || path.dirname(outputOptions.file!),
-    outputFile.fileName
-  );
-  let writeSourceMapPromise: Promise<void> | undefined;
-  let source: string | Uint8Array;
-  if (outputFile.type === "asset") {
-    source = outputFile.source;
-  } else {
-    source = outputFile.code;
-    if (outputOptions.sourcemap && outputFile.map) {
-      let url: string;
-      if (outputOptions.sourcemap === "inline") {
-        url = outputFile.map.toUrl();
-      } else {
-        url = `${path.basename(outputFile.fileName)}.map`;
-        writeSourceMapPromise = fs.outputFile(
-          `${fileName}.map`,
-          outputFile.map.toString()
-        );
-      }
-      if (outputOptions.sourcemap !== "hidden") {
-        source += `//# ${SOURCEMAPPING_URL}=${url}\n`;
-      }
-    }
-  }
-
-  return Promise.all([fs.outputFile(fileName, source), writeSourceMapPromise]);
-}
+import { cleanProjectBeforeBuild, isPromise, unwrapBuildError } from "./utils";
+import { closeTypeScript } from "../rollup-plugins/typescript-declarations";
+import { loadRolldown } from "../native-require";
 
 async function buildPackage(pkg: Package) {
-  let configs = getRollupConfigs(pkg);
-
-  let outputs = await Promise.all(
-    configs.map(async ({ config, outputs }) => {
-      let bundle = await rollup(config);
-      return Promise.all(
-        outputs.map(async (outputConfig) => {
-          return {
-            output: (await bundle.generate(outputConfig)).output,
-            outputConfig,
-          };
-        })
-      );
+  const outputs = await Promise.all(
+    getRolldownConfigs(pkg).map(async ({ config, outputs }) => {
+      const bundle = await loadRolldown().rolldown(config);
+      try {
+        return await Promise.all(
+          outputs.map((outputOptions) => bundle.generate(outputOptions))
+        );
+      } finally {
+        await bundle.close();
+      }
     })
   );
+  // nothing is written until all of the bundles are successfully built
   await Promise.all(
-    outputs.map((x) => {
-      return Promise.all(
-        x.map((bundle) => {
-          return Promise.all(
-            bundle.output.map((output) => {
-              return writeOutputFile(output, bundle.outputConfig);
-            })
-          );
-        })
-      );
-    })
+    outputs
+      .flat()
+      .flatMap(({ output }) =>
+        output.map((file) =>
+          fs.outputFile(
+            path.join(pkg.directory, file.fileName),
+            file.type === "asset" ? file.source : file.code
+          )
+        )
+      )
   );
 }
 
 async function retryableBuild(pkg: Package) {
   try {
     await buildPackage(pkg);
-  } catch (err) {
-    if (err instanceof Promise) {
+  } catch (error) {
+    const err = unwrapBuildError(error, pkg.name);
+    if (isPromise(err)) {
       await err;
       await retryableBuild(pkg);
       return;
@@ -112,9 +70,10 @@ async function retryableBuild(pkg: Package) {
 
 export default async function build(directory: string) {
   // do more stuff with checking which workspace tool the repo is using
+  let project: Project | undefined;
   try {
     createWorker();
-    let project = await Project.create(directory);
+    project = await Project.create(directory);
 
     validateProject(project);
 
@@ -149,5 +108,8 @@ export default async function build(directory: string) {
     logger.success("built bundles!");
   } finally {
     destroyWorker();
+    if (project) {
+      await closeTypeScript(project);
+    }
   }
 }

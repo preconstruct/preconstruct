@@ -42,14 +42,12 @@ test("circular dependency typescript", async () => {
     //# sourceMappingURL=data:application/json;charset=utf-8;base64,eyJ2ZXJzaW9uIjozLCJmaWxlIjoic2NvcGUtdGVzdC5janMuZC50cyIsInNvdXJjZVJvb3QiOiIiLCJzb3VyY2VzIjpbIi4vZGVjbGFyYXRpb25zL3NyYy9pbmRleC5kLnRzIl0sIm5hbWVzIjpbXSwibWFwcGluZ3MiOiJBQUFBIn0=
 
     ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ dist/scope-test.cjs.dev.js, dist/scope-test.cjs.prod.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
-    'use strict';
-
-    Object.defineProperty(exports, '__esModule', { value: true });
-
+    "use strict";
+    Object.defineProperty(exports, "__esModule", { value: true });
+    // src/a.ts
     function blah() {}
-
+    // src/index.ts
     function thing() {}
-
     exports.blah = blah;
     exports.thing = thing;
 
@@ -63,10 +61,10 @@ test("circular dependency typescript", async () => {
     }
 
     ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ dist/scope-test.esm.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
+    // src/a.ts
     function blah() {}
-
+    // src/index.ts
     function thing() {}
-
     export { blah, thing };
 
   `);
@@ -77,6 +75,7 @@ const onlyEmitUsedDeclsBasic = {
     name: "@scope/test",
     main: "dist/scope-test.cjs.js",
     module: "dist/scope-test.esm.js",
+    preconstruct: { transpiler: "babel" },
   }),
   "tsconfig.json": typescriptFixture["tsconfig.json"],
   node_modules: typescriptFixture.node_modules,
@@ -394,9 +393,7 @@ test("replaces declaration extensions with their runtime counterparts", async ()
   let dir = await testdir({
     "package.json": JSON.stringify({
       name: "@explicit-dts-extension/repo",
-      preconstruct: {
-        packages: ["packages/pkg-a"],
-      },
+      preconstruct: { transpiler: "babel", packages: ["packages/pkg-a"] },
     }),
     "packages/pkg-a/package.json": JSON.stringify({
       name: "pkg-a",
@@ -935,15 +932,11 @@ test("importing json where json import is emitted in declaration files", async (
     //# sourceMappingURL=data:application/json;charset=utf-8;base64,eyJ2ZXJzaW9uIjozLCJmaWxlIjoiYS5janMuZC50cyIsInNvdXJjZVJvb3QiOiIiLCJzb3VyY2VzIjpbIi4vZGVjbGFyYXRpb25zL3NyYy9pbmRleC5kLnRzIl0sIm5hbWVzIjpbXSwibWFwcGluZ3MiOiJBQUFBIn0=
 
     ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ dist/a.cjs.dev.js, dist/a.cjs.prod.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
-    'use strict';
-
-    Object.defineProperty(exports, '__esModule', { value: true });
-
-    var b = {
-    	something: "a"
-    };
-
-    exports.json = b;
+    "use strict";
+    Object.defineProperty(exports, "__esModule", { value: true });
+    // src/b.json
+    var b_default = { "something": "a" };
+    exports.json = b_default;
 
     ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ dist/a.cjs.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
     'use strict';
@@ -955,11 +948,9 @@ test("importing json where json import is emitted in declaration files", async (
     }
 
     ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ dist/a.esm.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
-    var b = {
-    	something: "a"
-    };
-
-    export { b as json };
+    // src/b.json
+    var b_default = { "something": "a" };
+    export { b_default as json };
 
     ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ dist/declarations/src/b.json ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
     {"something":"a"}
@@ -984,6 +975,7 @@ test("type dep missing", async () => {
         "./package.json": "./package.json",
       },
       preconstruct: {
+        transpiler: "babel",
         ___experimentalFlags_WILL_CHANGE_IN_PATCH: {
           checkTypeDependencies: true,
         },
@@ -1033,6 +1025,7 @@ test("@types/ dep missing", async () => {
         "./package.json": "./package.json",
       },
       preconstruct: {
+        transpiler: "babel",
         ___experimentalFlags_WILL_CHANGE_IN_PATCH: {
           checkTypeDependencies: true,
         },
@@ -1086,6 +1079,7 @@ test("type dep not missing", async () => {
         "./package.json": "./package.json",
       },
       preconstruct: {
+        transpiler: "babel",
         ___experimentalFlags_WILL_CHANGE_IN_PATCH: {
           checkTypeDependencies: true,
         },
@@ -1145,6 +1139,7 @@ test("type dep not used", async () => {
         "./package.json": "./package.json",
       },
       preconstruct: {
+        transpiler: "babel",
         ___experimentalFlags_WILL_CHANGE_IN_PATCH: {
           checkTypeDependencies: true,
         },

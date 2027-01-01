@@ -4,6 +4,7 @@
   "main": "index.js",
   "license": "MIT",
   "dependencies": {
-    "@preconstruct/cli": "^2.8.6"
+    "@preconstruct/cli": "^2.8.6",
+    "typescript": "5.0.4"
   }
 }

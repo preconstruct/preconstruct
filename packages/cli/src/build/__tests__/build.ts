@@ -17,7 +17,6 @@ import {
   setPromptInput,
 } from "../../../test-utils";
 import spawn from "spawndamnit";
-import stripAnsi from "strip-ansi";
 
 let unsafeRequire = require;
 
@@ -28,13 +27,11 @@ test("monorepo", async () => {
   let packageOnePath = path.join(tmpPath, "packages", "package-one");
   expect(await getFiles(packageOnePath, ["dist/*"])).toMatchInlineSnapshot(`
     ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ dist/some-scope-package-one.cjs.dev.js, dist/some-scope-package-one.cjs.prod.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
-    'use strict';
-
-    Object.defineProperty(exports, '__esModule', { value: true });
-
-    var index = 1;
-
-    exports["default"] = index;
+    "use strict";
+    Object.defineProperty(exports, "__esModule", { value: true });
+    // packages/package-one/src/index.js
+    var src_default = 1;
+    exports.default = src_default;
 
     ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ dist/some-scope-package-one.cjs.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
     'use strict';
@@ -46,9 +43,9 @@ test("monorepo", async () => {
     }
 
     ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ dist/some-scope-package-one.esm.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
-    var index = 1;
-
-    export { index as default };
+    // packages/package-one/src/index.js
+    var src_default = 1;
+    export { src_default as default };
 
   `);
   assert.strictEqual(unsafeRequire(packageOnePath).default, 1);
@@ -56,13 +53,11 @@ test("monorepo", async () => {
   let packageTwoPath = path.join(tmpPath, "packages", "package-two");
   expect(await getFiles(packageTwoPath, ["dist/*"])).toMatchInlineSnapshot(`
     ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ dist/some-scope-package-two.cjs.dev.js, dist/some-scope-package-two.cjs.prod.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
-    'use strict';
-
-    Object.defineProperty(exports, '__esModule', { value: true });
-
-    var index = 2;
-
-    exports["default"] = index;
+    "use strict";
+    Object.defineProperty(exports, "__esModule", { value: true });
+    // packages/package-two/src/index.js
+    var src_default = 2;
+    exports.default = src_default;
 
     ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ dist/some-scope-package-two.cjs.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
     'use strict';
@@ -74,9 +69,9 @@ test("monorepo", async () => {
     }
 
     ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ dist/some-scope-package-two.esm.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
-    var index = 2;
-
-    export { index as default };
+    // packages/package-two/src/index.js
+    var src_default = 2;
+    export { src_default as default };
 
   `);
   assert.strictEqual(unsafeRequire(packageTwoPath).default, 2);
@@ -89,13 +84,11 @@ test("no module", async () => {
 
   expect(await getFiles(tmpPath, ["dist/*"])).toMatchInlineSnapshot(`
     ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ dist/no-module.cjs.dev.js, dist/no-module.cjs.prod.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
-    'use strict';
-
-    Object.defineProperty(exports, '__esModule', { value: true });
-
-    var index = "this does not have a module build";
-
-    exports["default"] = index;
+    "use strict";
+    Object.defineProperty(exports, "__esModule", { value: true });
+    // src/index.js
+    var src_default = "this does not have a module build";
+    exports.default = src_default;
 
     ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ dist/no-module.cjs.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
     'use strict';
@@ -132,13 +125,11 @@ test("clears dist folder", async () => {
 
   expect(await getDist(dir)).toMatchInlineSnapshot(`
     ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ dist/already-has-things-in-dist.cjs.dev.js, dist/already-has-things-in-dist.cjs.prod.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
-    'use strict';
-
-    Object.defineProperty(exports, '__esModule', { value: true });
-
-    var index = "something";
-
-    exports["default"] = index;
+    "use strict";
+    Object.defineProperty(exports, "__esModule", { value: true });
+    // src/index.js
+    var src_default = "something";
+    exports.default = src_default;
 
     ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ dist/already-has-things-in-dist.cjs.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
     'use strict';
@@ -158,6 +149,7 @@ test("flow", async () => {
       name: "flow",
       main: "dist/flow.cjs.js",
       module: "dist/flow.esm.js",
+      preconstruct: { transpiler: "babel" },
     }),
     "babel.config.json": JSON.stringify({
       presets: [require.resolve("@babel/preset-flow")],
@@ -182,18 +174,16 @@ test("flow", async () => {
 
   expect(await getFiles(tmpPath, ["dist/*"])).toMatchInlineSnapshot(`
     ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ dist/flow.cjs.dev.js, dist/flow.cjs.prod.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
-    'use strict';
-
-    Object.defineProperty(exports, '__esModule', { value: true });
-
-    var a = "wow";
-
+    "use strict";
+    Object.defineProperty(exports, "__esModule", { value: true });
+    // src/a.js
+    var a_default = "wow";
+    // src/index.js
     function doSomething(arg) {
-      return "something" + arg;
+    	return "something" + arg;
     }
-
     exports.doSomething = doSomething;
-    exports.something = a;
+    exports.something = a_default;
 
     ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ dist/flow.cjs.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
     'use strict';
@@ -209,13 +199,13 @@ test("flow", async () => {
     export * from "../src/index.js";
 
     ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ dist/flow.esm.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
-    var a = "wow";
-
+    // src/a.js
+    var a_default = "wow";
+    // src/index.js
     function doSomething(arg) {
-      return "something" + arg;
+    	return "something" + arg;
     }
-
-    export { doSomething, a as something };
+    export { doSomething, a_default as something };
 
   `);
 });
@@ -226,6 +216,7 @@ test("flow", async () => {
       name: "flow-export-default",
       main: "dist/flow-export-default.cjs.js",
       module: "dist/flow-export-default.esm.js",
+      preconstruct: { transpiler: "babel" },
     }),
     "babel.config.json": JSON.stringify({
       presets: [require.resolve("@babel/preset-flow")],
@@ -245,16 +236,14 @@ test("flow", async () => {
 
   expect(await getFiles(tmpPath, ["dist/*"])).toMatchInlineSnapshot(`
     ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ dist/flow-export-default.cjs.dev.js, dist/flow-export-default.cjs.prod.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
-    'use strict';
-
-    Object.defineProperty(exports, '__esModule', { value: true });
-
+    "use strict";
+    Object.defineProperty(exports, "__esModule", { value: true });
+    // src/index.js
     function doSomething(arg) {
-      return "something" + arg;
+    	return "something" + arg;
     }
-    var index = "wow";
-
-    exports["default"] = index;
+    var src_default = "wow";
+    exports.default = src_default;
     exports.doSomething = doSomething;
 
     ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ dist/flow-export-default.cjs.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
@@ -272,12 +261,12 @@ test("flow", async () => {
     export { default } from "../src/index.js";
 
     ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ dist/flow-export-default.esm.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
+    // src/index.js
     function doSomething(arg) {
-      return "something" + arg;
+    	return "something" + arg;
     }
-    var index = "wow";
-
-    export { index as default, doSomething };
+    var src_default = "wow";
+    export { src_default as default, doSomething };
 
   `);
 });
@@ -305,17 +294,13 @@ test("prod checks", async () => {
 
   expect(await getFiles(tmpPath, ["dist/*"])).toMatchInlineSnapshot(`
     ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ dist/prod-checks.cjs.dev.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
-    'use strict';
-
-    Object.defineProperty(exports, '__esModule', { value: true });
-
+    "use strict";
+    Object.defineProperty(exports, "__esModule", { value: true });
+    // src/index.js
     function thing() {
-      if (process.env.NODE_ENV !== "production") {
-        return "not prod";
-      }
-      return "prod";
+    	if (process.env.NODE_ENV !== "production") return "not prod";
+    	return "prod";
     }
-
     exports.thing = thing;
 
     ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ dist/prod-checks.cjs.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
@@ -328,14 +313,12 @@ test("prod checks", async () => {
     }
 
     ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ dist/prod-checks.cjs.prod.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
-    'use strict';
-
-    Object.defineProperty(exports, '__esModule', { value: true });
-
+    "use strict";
+    Object.defineProperty(exports, "__esModule", { value: true });
+    // src/index.js
     function thing() {
-      return "prod";
+    	return "prod";
     }
-
     exports.thing = thing;
 
   `);
@@ -385,11 +368,10 @@ test("umd with dep on other module", async () => {
 
   expect(await getFiles(tmpPath, ["dist/*"])).toMatchInlineSnapshot(`
     ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ dist/umd-with-dep.cjs.dev.js, dist/umd-with-dep.cjs.prod.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
-    'use strict';
-
-    var react = require('react');
-
-    react.createElement("div", null);
+    "use strict";
+    Object.defineProperty(exports, "__esModule", { value: true });
+    // src/index.js
+    (0, require("react").createElement)("div", null);
 
     ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ dist/umd-with-dep.cjs.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
     'use strict';
@@ -401,11 +383,10 @@ test("umd with dep on other module", async () => {
     }
 
     ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ dist/umd-with-dep.umd.min.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
-    !function(e,t){"object"==typeof exports&&"undefined"!=typeof module?t(require("react")):"function"==typeof define&&define.amd?define(["react"],t):t((e="undefined"!=typeof globalThis?globalThis:e||self).React)}(this,(function(e){"use strict";e.createElement("div",null)}));
+    "use strict";(function(e,t){typeof exports==\`object\`&&typeof module<\`u\`?t(require("react")):typeof define==\`function\`&&define.amd?define([\`react\`],t):(e=typeof globalThis<\`u\`?globalThis:e||self,t(e.React))})(this,function(e){(0,e.createElement)(\`div\`,null)});
     //# sourceMappingURL=umd-with-dep.umd.min.js.map
-
     ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ dist/umd-with-dep.umd.min.js.map ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
-    {"version":3,"file":"umd-with-dep.umd.min.js","sources":["../src/index.js"],"sourcesContent":["import { createElement } from \\"react\\";\\n\\ncreateElement(\\"div\\", null);"],"names":["createElement"],"mappings":"iPAEAA,EAAAA,cAAc,MAAO"}
+    {"version":3,"file":"umd-with-dep.umd.min.js","names":["createElement"],"sources":["../src/index.js"],"sourcesContent":["import { createElement } from \\"react\\";\\n\\ncreateElement(\\"div\\", null);"],"mappings":"A,kOAEAA,EAAAA,EAAAA,cAAAA,CAAc,MAAO,IAAI,C"}
   `);
   expect(await getPkg(tmpPath)).toMatchInlineSnapshot(`
     {
@@ -556,11 +537,10 @@ test("monorepo umd with dep on other module", async () => {
     await getFiles(path.join(tmpPath, "packages", "package-one"), ["dist/*"])
   ).toMatchInlineSnapshot(`
     ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ dist/some-scope-package-one-umd-with-dep.cjs.dev.js, dist/some-scope-package-one-umd-with-dep.cjs.prod.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
-    'use strict';
-
-    var react = require('react');
-
-    react.createElement("div", null);
+    "use strict";
+    Object.defineProperty(exports, "__esModule", { value: true });
+    // packages/package-one/src/index.js
+    (0, require("react").createElement)("div", null);
 
     ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ dist/some-scope-package-one-umd-with-dep.cjs.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
     'use strict';
@@ -572,21 +552,19 @@ test("monorepo umd with dep on other module", async () => {
     }
 
     ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ dist/some-scope-package-one-umd-with-dep.umd.min.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
-    !function(e,t){"object"==typeof exports&&"undefined"!=typeof module?t(require("react")):"function"==typeof define&&define.amd?define(["react"],t):t((e="undefined"!=typeof globalThis?globalThis:e||self).React)}(this,(function(e){"use strict";e.createElement("div",null)}));
+    "use strict";(function(e,t){typeof exports==\`object\`&&typeof module<\`u\`?t(require("react")):typeof define==\`function\`&&define.amd?define([\`react\`],t):(e=typeof globalThis<\`u\`?globalThis:e||self,t(e.React))})(this,function(e){(0,e.createElement)(\`div\`,null)});
     //# sourceMappingURL=some-scope-package-one-umd-with-dep.umd.min.js.map
-
     ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ dist/some-scope-package-one-umd-with-dep.umd.min.js.map ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
-    {"version":3,"file":"some-scope-package-one-umd-with-dep.umd.min.js","sources":["../src/index.js"],"sourcesContent":["import { createElement } from \\"react\\";\\n\\ncreateElement(\\"div\\", null);"],"names":["createElement"],"mappings":"iPAEAA,EAAAA,cAAc,MAAO"}
+    {"version":3,"file":"some-scope-package-one-umd-with-dep.umd.min.js","names":["createElement"],"sources":["../src/index.js"],"sourcesContent":["import { createElement } from \\"react\\";\\n\\ncreateElement(\\"div\\", null);"],"mappings":"A,kOAEAA,EAAAA,EAAAA,cAAAA,CAAc,MAAO,IAAI,C"}
   `);
   expect(
     await getFiles(path.join(tmpPath, "packages", "package-two"), ["dist/*"])
   ).toMatchInlineSnapshot(`
     ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ dist/some-scope-package-two-umd-with-dep.cjs.dev.js, dist/some-scope-package-two-umd-with-dep.cjs.prod.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
-    'use strict';
-
-    var react = require('react');
-
-    react.createElement("h1", null);
+    "use strict";
+    Object.defineProperty(exports, "__esModule", { value: true });
+    // packages/package-two/src/index.js
+    (0, require("react").createElement)("h1", null);
 
     ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ dist/some-scope-package-two-umd-with-dep.cjs.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
     'use strict';
@@ -598,20 +576,18 @@ test("monorepo umd with dep on other module", async () => {
     }
 
     ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ dist/some-scope-package-two-umd-with-dep.umd.min.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
-    !function(e,t){"object"==typeof exports&&"undefined"!=typeof module?t(require("react")):"function"==typeof define&&define.amd?define(["react"],t):t((e="undefined"!=typeof globalThis?globalThis:e||self).React)}(this,(function(e){"use strict";e.createElement("h1",null)}));
+    "use strict";(function(e,t){typeof exports==\`object\`&&typeof module<\`u\`?t(require("react")):typeof define==\`function\`&&define.amd?define([\`react\`],t):(e=typeof globalThis<\`u\`?globalThis:e||self,t(e.React))})(this,function(e){(0,e.createElement)(\`h1\`,null)});
     //# sourceMappingURL=some-scope-package-two-umd-with-dep.umd.min.js.map
-
     ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ dist/some-scope-package-two-umd-with-dep.umd.min.js.map ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
-    {"version":3,"file":"some-scope-package-two-umd-with-dep.umd.min.js","sources":["../src/index.js"],"sourcesContent":["import { createElement } from \\"react\\";\\n\\ncreateElement(\\"h1\\", null);"],"names":["createElement"],"mappings":"iPAEAA,EAAAA,cAAc,KAAM"}
+    {"version":3,"file":"some-scope-package-two-umd-with-dep.umd.min.js","names":["createElement"],"sources":["../src/index.js"],"sourcesContent":["import { createElement } from \\"react\\";\\n\\ncreateElement(\\"h1\\", null);"],"mappings":"A,kOAEAA,EAAAA,EAAAA,cAAAA,CAAc,KAAM,IAAI,C"}
   `);
   expect(
     await getFiles(path.join(tmpPath, "packages", "package-three"), ["dist/*"])
   ).toMatchInlineSnapshot(`
     ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ dist/some-scope-package-three-umd-with-dep.cjs.dev.js, dist/some-scope-package-three-umd-with-dep.cjs.prod.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
-    'use strict';
-
-    require('@some-scope/package-one-umd-with-dep');
-
+    "use strict";
+    Object.defineProperty(exports, "__esModule", { value: true });
+    require("@some-scope/package-one-umd-with-dep");
 
     ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ dist/some-scope-package-three-umd-with-dep.cjs.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
     'use strict';
@@ -623,20 +599,15 @@ test("monorepo umd with dep on other module", async () => {
     }
 
     ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ dist/some-scope-package-three-umd-with-dep.umd.min.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
-    !function(e){"function"==typeof define&&define.amd?define(["@some-scope/package-one-umd-with-dep"],e):e()}((function(){}));
-    //# sourceMappingURL=some-scope-package-three-umd-with-dep.umd.min.js.map
-
-    ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ dist/some-scope-package-three-umd-with-dep.umd.min.js.map ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
-    {"version":3,"file":"some-scope-package-three-umd-with-dep.umd.min.js","sources":[],"sourcesContent":[],"names":[],"mappings":""}
+    "use strict";(function(e,t){typeof exports==\`object\`&&typeof module<\`u\`?t(require("@some-scope/package-one-umd-with-dep")):typeof define==\`function\`&&define.amd?define([\`@some-scope/package-one-umd-with-dep\`],t):(e=typeof globalThis<\`u\`?globalThis:e||self,t(e.packageOne))})(this,function(e){});
   `);
   expect(
     await getFiles(path.join(tmpPath, "packages", "package-four"), ["dist/*"])
   ).toMatchInlineSnapshot(`
     ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ dist/some-scope-package-four-umd-with-dep.cjs.dev.js, dist/some-scope-package-four-umd-with-dep.cjs.prod.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
-    'use strict';
-
-    require('@some-scope/package-one-umd-with-dep');
-
+    "use strict";
+    Object.defineProperty(exports, "__esModule", { value: true });
+    require("@some-scope/package-one-umd-with-dep");
 
     ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ dist/some-scope-package-four-umd-with-dep.cjs.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
     'use strict';
@@ -648,11 +619,10 @@ test("monorepo umd with dep on other module", async () => {
     }
 
     ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ dist/some-scope-package-four-umd-with-dep.umd.min.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
-    !function(e,t){"object"==typeof exports&&"undefined"!=typeof module?t(require("react")):"function"==typeof define&&define.amd?define(["react"],t):t((e="undefined"!=typeof globalThis?globalThis:e||self).React)}(this,(function(e){"use strict";e.createElement("div",null)}));
+    "use strict";(function(e,t){typeof exports==\`object\`&&typeof module<\`u\`?t(require("react")):typeof define==\`function\`&&define.amd?define([\`react\`],t):(e=typeof globalThis<\`u\`?globalThis:e||self,t(e.React))})(this,function(e){(0,e.createElement)(\`div\`,null)});
     //# sourceMappingURL=some-scope-package-four-umd-with-dep.umd.min.js.map
-
     ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ dist/some-scope-package-four-umd-with-dep.umd.min.js.map ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
-    {"version":3,"file":"some-scope-package-four-umd-with-dep.umd.min.js","sources":["../../package-one/src/index.js"],"sourcesContent":["import { createElement } from \\"react\\";\\n\\ncreateElement(\\"div\\", null);"],"names":["createElement"],"mappings":"iPAEAA,EAAAA,cAAc,MAAO"}
+    {"version":3,"file":"some-scope-package-four-umd-with-dep.umd.min.js","names":["createElement"],"sources":["../../package-one/src/index.js"],"sourcesContent":["import { createElement } from \\"react\\";\\n\\ncreateElement(\\"div\\", null);"],"mappings":"A,kOAEAA,EAAAA,EAAAA,cAAAA,CAAc,MAAO,IAAI,C"}
   `);
 
   expect(await getPkg(path.join(tmpPath, "packages", "package-one")))
@@ -770,11 +740,10 @@ test("monorepo umd with dep on multi-entrypoint module subpath", async () => {
     await getFiles(path.join(tmpPath, "packages", "pkg-a"), ["dist/*umd*"])
   ).toMatchInlineSnapshot(`
     ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ dist/pkg-a.umd.min.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
-    !function(e,t){"object"==typeof exports&&"undefined"!=typeof module?module.exports=t():"function"==typeof define&&define.amd?define(t):(e="undefined"!=typeof globalThis?globalThis:e||self).pkgA=t()}(this,(function(){"use strict";return"right entrypoint"}));
+    "use strict";(function(e,t){typeof exports==\`object\`&&typeof module<\`u\`?module.exports=t():typeof define==\`function\`&&define.amd?define([],t):(e=typeof globalThis<\`u\`?globalThis:e||self,e.pkgA=t())})(this,function(){return\`right entrypoint\`});
     //# sourceMappingURL=pkg-a.umd.min.js.map
-
     ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ dist/pkg-a.umd.min.js.map ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
-    {"version":3,"file":"pkg-a.umd.min.js","sources":["../../pkg-b/src/stuff.js"],"sourcesContent":["export default \\"right entrypoint\\";"],"names":[],"mappings":"2OAAe"}
+    {"version":3,"file":"pkg-a.umd.min.js","names":[],"sources":["../../pkg-b/src/stuff.js","../src/index.js"],"sourcesContent":["export default \\"right entrypoint\\";","import thing from \\"pkg-b/stuff\\";\\n\\nexport default thing;"],"mappings":""}
   `);
 });
 
@@ -786,13 +755,11 @@ test("monorepo single package", async () => {
   let pkgPath = path.join(tmpPath, "packages", "package-two");
   expect(await getFiles(pkgPath, ["dist/*"])).toMatchInlineSnapshot(`
     ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ dist/some-scope-package-two-single-package.cjs.dev.js, dist/some-scope-package-two-single-package.cjs.prod.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
-    'use strict';
-
-    Object.defineProperty(exports, '__esModule', { value: true });
-
-    var index = 2;
-
-    exports["default"] = index;
+    "use strict";
+    Object.defineProperty(exports, "__esModule", { value: true });
+    // packages/package-two/src/index.js
+    var src_default = 2;
+    exports.default = src_default;
 
     ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ dist/some-scope-package-two-single-package.cjs.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
     'use strict';
@@ -804,9 +771,9 @@ test("monorepo single package", async () => {
     }
 
     ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ dist/some-scope-package-two-single-package.esm.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
-    var index = 2;
-
-    export { index as default };
+    // packages/package-two/src/index.js
+    var src_default = 2;
+    export { src_default as default };
 
   `);
 
@@ -839,22 +806,15 @@ test("json", async () => {
 
   expect(await getDist(tmpPath)).toMatchInlineSnapshot(`
     ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ dist/json-package.cjs.dev.js, dist/json-package.cjs.prod.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
-    'use strict';
-
-    Object.defineProperty(exports, '__esModule', { value: true });
-
-    var changesetsSchema = {
-    	$schema: "http://json-schema.org/draft-07/schema#",
-    	type: "object",
-    	properties: {
-    	},
-    	required: [
-    		"$schema"
-    	]
+    "use strict";
+    Object.defineProperty(exports, "__esModule", { value: true });
+    // src/index.js
+    let schema = {
+    	"$schema": "http://json-schema.org/draft-07/schema#",
+    	"type": "object",
+    	"properties": {},
+    	"required": ["$schema"]
     };
-
-    let schema = changesetsSchema;
-
     exports.schema = schema;
 
     ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ dist/json-package.cjs.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
@@ -867,18 +827,13 @@ test("json", async () => {
     }
 
     ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ dist/json-package.esm.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
-    var changesetsSchema = {
-    	$schema: "http://json-schema.org/draft-07/schema#",
-    	type: "object",
-    	properties: {
-    	},
-    	required: [
-    		"$schema"
-    	]
+    // src/index.js
+    let schema = {
+    	"$schema": "http://json-schema.org/draft-07/schema#",
+    	"type": "object",
+    	"properties": {},
+    	"required": ["$schema"]
     };
-
-    let schema = changesetsSchema;
-
     export { schema };
 
   `);
@@ -918,11 +873,10 @@ test("respect browser alias field in dependencies when bundling UMD", async () =
 
   expect(await getFiles(dir, ["dist/*umd*"])).toMatchInlineSnapshot(`
     ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ dist/pkg.umd.min.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
-    !function(e,t){"object"==typeof exports&&"undefined"!=typeof module?module.exports=t():"function"==typeof define&&define.amd?define(t):(e="undefined"!=typeof globalThis?globalThis:e||self).importingPkgWithBrowserAliasField=t()}(this,(function(){"use strict";return"And the target is: browser"}));
+    "use strict";(function(e,t){typeof exports==\`object\`&&typeof module<\`u\`?module.exports=t():typeof define==\`function\`&&define.amd?define([],t):(e=typeof globalThis<\`u\`?globalThis:e||self,e.importingPkgWithBrowserAliasField=t())})(this,function(){return\`And the target is: browser\`});
     //# sourceMappingURL=pkg.umd.min.js.map
-
     ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ dist/pkg.umd.min.js.map ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
-    {"version":3,"file":"pkg.umd.min.js","sources":["../src/index.js"],"sourcesContent":["import target from \\"with-browser-alias-field\\";\\n\\nexport default \\"And the target is: \\" + target;"],"names":[],"mappings":"wQAEe"}
+    {"version":3,"file":"pkg.umd.min.js","names":[],"sources":["../node_modules/with-browser-alias-field/lib/browser-file.js","../src/index.js"],"sourcesContent":["export default \\"browser\\";","import target from \\"with-browser-alias-field\\";\\n\\nexport default \\"And the target is: \\" + target;"],"ignoreList":[0],"mappings":""}
   `);
 });
 
@@ -951,11 +905,11 @@ test("keepDynamicImportAsDynamicImportInCommonJS experimental flag", async () =>
 
   expect(await getDist(dir)).toMatchInlineSnapshot(`
     ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ dist/test.cjs.dev.js, dist/test.cjs.prod.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
-    'use strict';
-
-    require('some-dep');
-
-    import('some-dep');
+    "use strict";
+    Object.defineProperty(exports, "__esModule", { value: true });
+    require("some-dep");
+    // src/index.js
+    import("some-dep");
 
     ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ dist/test.cjs.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
     'use strict';
@@ -979,6 +933,7 @@ test("using @babel/plugin-transform-runtime with useESModules: true", async () =
         "@babel/runtime": "*",
       },
       preconstruct: {
+        transpiler: "babel",
         ___experimentalFlags_WILL_CHANGE_IN_PATCH: {
           keepDynamicImportAsDynamicImportInCommonJS: true,
         },
@@ -1002,17 +957,39 @@ test("using @babel/plugin-transform-runtime with useESModules: true", async () =
 
   expect(await getDist(dir)).toMatchInlineSnapshot(`
     ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ dist/test.cjs.dev.js, dist/test.cjs.prod.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
-    'use strict';
-
-    Object.defineProperty(exports, '__esModule', { value: true });
-
-    var _createClass = require('@babel/runtime/helpers/createClass');
-    var _classCallCheck = require('@babel/runtime/helpers/classCallCheck');
-
-    var Thing = /*#__PURE__*/_createClass(function Thing() {
-      _classCallCheck(this, Thing);
+    "use strict";
+    Object.defineProperty(exports, "__esModule", { value: true });
+    // \\0rolldown/runtime.js
+    var __create = Object.create;
+    var __defProp = Object.defineProperty;
+    var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
+    var __getOwnPropNames = Object.getOwnPropertyNames;
+    var __getProtoOf = Object.getPrototypeOf;
+    var __hasOwnProp = Object.prototype.hasOwnProperty;
+    var __copyProps = (to, from, except, desc) => {
+    	if (from && typeof from === "object" || typeof from === "function") {
+    		for (let key of __getOwnPropNames(from)) if (!__hasOwnProp.call(to, key) && key !== except) {
+    			desc = __getOwnPropDesc(from, key);
+    			__defProp(to, key, {
+    				get: desc && desc.get && !desc.configurable ? desc.get : () => from[key],
+    				enumerable: !desc || desc.enumerable
+    			});
+    		}
+    	}
+    	return to;
+    };
+    var __toESM = (mod, isNodeMode, target) => (target = mod != null ? __create(__getProtoOf(mod)) : {}, __copyProps(isNodeMode || !mod || !mod.__esModule || !__hasOwnProp.call(mod, "default") ? __defProp(target, "default", {
+    	value: mod,
+    	enumerable: true
+    }) : target, mod));
+    let _babel_runtime_helpers_esm_createClass = require("@babel/runtime/helpers/createClass");
+    let _babel_runtime_helpers_esm_classCallCheck = require("@babel/runtime/helpers/classCallCheck");
+    _babel_runtime_helpers_esm_createClass = __toESM(_babel_runtime_helpers_esm_createClass);
+    _babel_runtime_helpers_esm_classCallCheck = __toESM(_babel_runtime_helpers_esm_classCallCheck);
+    // src/index.js
+    var Thing = /*#__PURE__*/ (0, _babel_runtime_helpers_esm_createClass.default)(function Thing() {
+    	(0, _babel_runtime_helpers_esm_classCallCheck.default)(this, Thing);
     });
-
     exports.Thing = Thing;
 
     ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ dist/test.cjs.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
@@ -1025,13 +1002,12 @@ test("using @babel/plugin-transform-runtime with useESModules: true", async () =
     }
 
     ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ dist/test.esm.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
-    import _createClass from '@babel/runtime/helpers/esm/createClass';
-    import _classCallCheck from '@babel/runtime/helpers/esm/classCallCheck';
-
-    var Thing = /*#__PURE__*/_createClass(function Thing() {
-      _classCallCheck(this, Thing);
+    import _createClass from "@babel/runtime/helpers/esm/createClass";
+    import _classCallCheck from "@babel/runtime/helpers/esm/classCallCheck";
+    // src/index.js
+    var Thing = /*#__PURE__*/ _createClass(function Thing() {
+    	_classCallCheck(this, Thing);
     });
-
     export { Thing };
 
   `);
@@ -1074,17 +1050,15 @@ test("worker and browser build", async () => {
   await build(dir);
   expect(await getDist(dir)).toMatchInlineSnapshot(`
     ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ dist/exports-test.browser.esm.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
+    // src/index.js
     const thing = "object";
-
     export { thing };
 
     ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ dist/exports-test.cjs.dev.js, dist/exports-test.cjs.prod.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
-    'use strict';
-
-    Object.defineProperty(exports, '__esModule', { value: true });
-
+    "use strict";
+    Object.defineProperty(exports, "__esModule", { value: true });
+    // src/index.js
     const thing = typeof window;
-
     exports.thing = thing;
 
     ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ dist/exports-test.cjs.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
@@ -1097,13 +1071,13 @@ test("worker and browser build", async () => {
     }
 
     ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ dist/exports-test.esm.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
+    // src/index.js
     const thing = typeof window;
-
     export { thing };
 
     ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ dist/exports-test.worker.esm.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
+    // src/index.js
     const thing = "undefined";
-
     export { thing };
 
   `);
@@ -1118,9 +1092,6 @@ const tsSetupFiles = {
     kind: "symlink",
     path: path.join(repoNodeModules, "@babel/preset-typescript"),
   },
-  "babel.config.json": JSON.stringify({
-    presets: ["@babel/preset-typescript"],
-  }),
   "tsconfig.json": JSON.stringify({
     compilerOptions: {
       module: "NodeNext",
@@ -1235,12 +1206,10 @@ test("self import", async () => {
   expect(await getFiles(dir, ["dist/**", "other/dist/**"]))
     .toMatchInlineSnapshot(`
     ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ dist/my-test-package.cjs.dev.js, dist/my-test-package.cjs.prod.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
-    'use strict';
-
-    Object.defineProperty(exports, '__esModule', { value: true });
-
+    "use strict";
+    Object.defineProperty(exports, "__esModule", { value: true });
+    // src/index.js
     const a = 1;
-
     exports.a = a;
 
     ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ dist/my-test-package.cjs.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
@@ -1253,22 +1222,21 @@ test("self import", async () => {
     }
 
     ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ dist/my-test-package.esm.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
+    // src/index.js
     const a = 1;
-
     export { a };
 
     ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ other/dist/my-test-package-other.cjs.dev.js, other/dist/my-test-package-other.cjs.prod.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
-    'use strict';
-
-    Object.defineProperty(exports, '__esModule', { value: true });
-
-    var _package = require('@my-test/package');
-
+    "use strict";
+    Object.defineProperty(exports, "__esModule", { value: true });
+    let _my_test_package = require("@my-test/package");
+    // src/other.js
     const b = a;
-
-    Object.defineProperty(exports, 'a', {
+    Object.defineProperty(exports, "a", {
     	enumerable: true,
-    	get: function () { return _package.a; }
+    	get: function() {
+    		return _my_test_package.a;
+    	}
     });
     exports.b = b;
 
@@ -1282,11 +1250,10 @@ test("self import", async () => {
     }
 
     ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ other/dist/my-test-package-other.esm.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
-    export { a } from '@my-test/package';
-
+    import { a as a$1 } from "@my-test/package";
+    // src/other.js
     const b = a;
-
-    export { b };
+    export { a$1 as a, b };
 
   `);
 });
@@ -1410,12 +1377,12 @@ test("correct default export using mjs and dmts proxies", async () => {
   expect(await getFiles(dir, ["packages/*/dist/**"])).toMatchInlineSnapshot(`
     ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ packages/pkg-a/dist/declarations/src/index.d.ts ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
     export declare const thing = "index";
-    declare const _default: true;
+    declare const _default = true;
     export default _default;
 
     ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ packages/pkg-a/dist/declarations/src/something.d.ts ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
     export declare const something = "something";
-    declare const _default: 100;
+    declare const _default = 100;
     export default _default;
 
     ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ packages/pkg-a/dist/pkg-a.cjs.d.mts ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
@@ -1435,14 +1402,12 @@ test("correct default export using mjs and dmts proxies", async () => {
     exports._default = require("./pkg-a.cjs.js").default;
 
     ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ packages/pkg-a/dist/pkg-a.cjs.dev.js, packages/pkg-a/dist/pkg-a.cjs.prod.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
-    'use strict';
-
-    Object.defineProperty(exports, '__esModule', { value: true });
-
+    "use strict";
+    Object.defineProperty(exports, "__esModule", { value: true });
+    // packages/pkg-a/src/index.ts
     const thing = "index";
-    var index = true;
-
-    exports["default"] = index;
+    var src_default = true;
+    exports.default = src_default;
     exports.thing = thing;
 
     ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ packages/pkg-a/dist/pkg-a.cjs.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
@@ -1461,10 +1426,10 @@ test("correct default export using mjs and dmts proxies", async () => {
     export { _default as default } from "./pkg-a.cjs.default.js";
 
     ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ packages/pkg-a/dist/pkg-a.esm.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
+    // packages/pkg-a/src/index.ts
     const thing = "index";
-    var index = true;
-
-    export { index as default, thing };
+    var src_default = true;
+    export { src_default as default, thing };
 
   `);
 
@@ -1592,30 +1557,33 @@ test("importing a package via dynamic import from another package provides the r
     //# sourceMappingURL=data:application/json;charset=utf-8;base64,eyJ2ZXJzaW9uIjozLCJmaWxlIjoicGtnLWIuY2pzLmQudHMiLCJzb3VyY2VSb290IjoiIiwic291cmNlcyI6WyIuL2RlY2xhcmF0aW9ucy9zcmMvaW5kZXguZC50cyJdLCJuYW1lcyI6W10sIm1hcHBpbmdzIjoiQUFBQSJ9
 
     ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ packages/pkg-b/dist/pkg-b.cjs.dev.js, packages/pkg-b/dist/pkg-b.cjs.prod.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
-    'use strict';
-
-    Object.defineProperty(exports, '__esModule', { value: true });
-
-    function _interopNamespace(e) {
-    	if (e && e.__esModule) return e;
-    	var n = Object.create(null);
-    	if (e) {
-    		Object.keys(e).forEach(function (k) {
-    			if (k !== 'default') {
-    				var d = Object.getOwnPropertyDescriptor(e, k);
-    				Object.defineProperty(n, k, d.get ? d : {
-    					enumerable: true,
-    					get: function () { return e[k]; }
-    				});
-    			}
-    		});
+    "use strict";
+    Object.defineProperty(exports, "__esModule", { value: true });
+    // \\0rolldown/runtime.js
+    var __create = Object.create;
+    var __defProp = Object.defineProperty;
+    var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
+    var __getOwnPropNames = Object.getOwnPropertyNames;
+    var __getProtoOf = Object.getPrototypeOf;
+    var __hasOwnProp = Object.prototype.hasOwnProperty;
+    var __copyProps = (to, from, except, desc) => {
+    	if (from && typeof from === "object" || typeof from === "function") {
+    		for (let key of __getOwnPropNames(from)) if (!__hasOwnProp.call(to, key) && key !== except) {
+    			desc = __getOwnPropDesc(from, key);
+    			__defProp(to, key, {
+    				get: desc && desc.get && !desc.configurable ? desc.get : () => from[key],
+    				enumerable: !desc || desc.enumerable
+    			});
+    		}
     	}
-    	n["default"] = e;
-    	return Object.freeze(n);
-    }
-
-    const thing = Promise.resolve().then(function () { return /*#__PURE__*/_interopNamespace(require('pkg-a')); }).then(x => x.default);
-
+    	return to;
+    };
+    var __toESM = (mod, isNodeMode, target) => (target = mod != null ? __create(__getProtoOf(mod)) : {}, __copyProps(isNodeMode || !mod || !mod.__esModule || !__hasOwnProp.call(mod, "default") ? __defProp(target, "default", {
+    	value: mod,
+    	enumerable: true
+    }) : target, mod));
+    // packages/pkg-b/src/index.ts
+    const thing = Promise.resolve().then(() => /* @__PURE__ */ __toESM(require("pkg-a"))).then((x) => x.default);
     exports.thing = thing;
 
     ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ packages/pkg-b/dist/pkg-b.cjs.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
@@ -1633,14 +1601,14 @@ test("importing a package via dynamic import from another package provides the r
     } from "./pkg-b.cjs.js";
 
     ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ packages/pkg-b/dist/pkg-b.esm.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
-    const thing = import('pkg-a').then(x => x.default);
-
+    // packages/pkg-b/src/index.ts
+    const thing = import("pkg-a").then((x) => x.default);
     export { thing };
 
   `);
 });
 
-test("importing another package via dynamic import and exporting the namespace produces a typescript error because the type cannot be named", async () => {
+test("importing another package via dynamic import and exporting the namespace works", async () => {
   let dir = await testdir({
     "package.json": JSON.stringify({
       name: "@mjs-proxy/repo",
@@ -1706,14 +1674,12 @@ test("importing another package via dynamic import and exporting the namespace p
     path.join(dir, "packages/pkg-b"),
     path.join(dir, "node_modules/pkg-b")
   );
-  const error = await build(dir).catch((x) => x);
-  expect(stripAnsi(error + "")).toMatchInlineSnapshot(`
-    "Error: 🎁 Generating TypeScript declarations for packages/pkg-b/src/index.ts failed:
-    🎁 packages/pkg-b/src/index.ts:1:14 - error TS2841: The type of this expression cannot be named without a 'resolution-mode' assertion, which is an unstable feature. Use nightly TypeScript to silence this error. Try updating with 'npm install -D typescript@next'.
-    🎁
-    🎁 1 export const thing = import("pkg-a");
-    🎁                ~~~~~
-    🎁"
+  await build(dir);
+  expect(await getFiles(dir, ["packages/pkg-b/dist/declarations/**"]))
+    .toMatchInlineSnapshot(`
+    ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ packages/pkg-b/dist/declarations/src/index.d.ts ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
+    export declare const thing: Promise<typeof import("pkg-a", { with: { "resolution-mode": "import" } })>;
+
   `);
 });
 
@@ -1815,8 +1781,8 @@ test("importing another package via dynamic import and exporting something that 
     export { default as _default } from "./declarations/src/index.js"
 
     ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ packages/pkg-b/dist/declarations/src/index.d.ts ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
-    export declare const pkgADefault: Promise<import("pkg-a").A>;
-    export declare const pkgAThing: Promise<import("pkg-a").A>;
+    export declare const pkgADefault: Promise<import("pkg-a", { with: { "resolution-mode": "import" } }).A>;
+    export declare const pkgAThing: Promise<import("pkg-a", { with: { "resolution-mode": "import" } }).A>;
 
     ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ packages/pkg-b/dist/pkg-b.cjs.d.mts ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
     export * from "./declarations/src/index.js";
@@ -1897,20 +1863,31 @@ test("no __esModule when reexporting namespace with mjs proxy", async () => {
 
   expect(await getFiles(dir, ["packages/*/dist/**"])).toMatchInlineSnapshot(`
     ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ packages/pkg-a/dist/pkg-a.cjs.dev.js, packages/pkg-a/dist/pkg-a.cjs.prod.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
-    'use strict';
-
-    Object.defineProperty(exports, '__esModule', { value: true });
-
+    "use strict";
+    Object.defineProperty(exports, "__esModule", { value: true });
+    // \\0rolldown/runtime.js
+    var __defProp = Object.defineProperty;
+    var __exportAll = (all, flags) => {
+    	let target = Object.setPrototypeOf({}, null);
+    	for (var name in all) __defProp(target, name, {
+    		get: all[name],
+    		enumerable: true
+    	});
+    	if (!(flags & 1)) __defProp(target, Symbol.toStringTag, { value: "Module" });
+    	return flags & 2 ? target : Object.preventExtensions(target);
+    };
+    // packages/pkg-a/src/something.js
+    var something_exports = /* @__PURE__ */ __exportAll({
+    	default: () => 100,
+    	something: () => something
+    }, 1);
     const something = "something";
-    var something$1 = 100;
-
-    var something$2 = /*#__PURE__*/Object.freeze({
-    	__proto__: null,
-    	something: something,
-    	'default': something$1
+    Object.defineProperty(exports, "somethingNs", {
+    	enumerable: true,
+    	get: function() {
+    		return something_exports;
+    	}
     });
-
-    exports.somethingNs = something$2;
 
     ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ packages/pkg-a/dist/pkg-a.cjs.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
     'use strict';
@@ -1927,16 +1904,24 @@ test("no __esModule when reexporting namespace with mjs proxy", async () => {
     } from "./pkg-a.cjs.js";
 
     ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ packages/pkg-a/dist/pkg-a.esm.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
-    const something = "something";
-    var something$1 = 100;
-
-    var something$2 = /*#__PURE__*/Object.freeze({
-    	__proto__: null,
-    	something: something,
-    	'default': something$1
+    // \\0rolldown/runtime.js
+    var __defProp = Object.defineProperty;
+    var __exportAll = (all, flags) => {
+    	let target = Object.setPrototypeOf({}, null);
+    	for (var name in all) __defProp(target, name, {
+    		get: all[name],
+    		enumerable: true
+    	});
+    	if (!(flags & 1)) __defProp(target, Symbol.toStringTag, { value: "Module" });
+    	return flags & 2 ? target : Object.preventExtensions(target);
+    };
+    // packages/pkg-a/src/something.js
+    var something_exports = /* @__PURE__ */ __exportAll({
+    	default: () => 100,
+    	something: () => something
     });
-
-    export { something$2 as somethingNs };
+    const something = "something";
+    export { something_exports as somethingNs };
 
   `);
 
@@ -2035,7 +2020,7 @@ test("export * from external", async () => {
     ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ packages/pkg-a/dist/declarations/src/index.d.ts ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
     export * from "external-pkg";
     export declare const a = true;
-    declare const _default: "default";
+    declare const _default = "default";
     export default _default;
 
     ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ packages/pkg-a/dist/pkg-a.cjs.d.mts ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
@@ -2055,21 +2040,20 @@ test("export * from external", async () => {
     exports._default = require("./pkg-a.cjs.js").default;
 
     ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ packages/pkg-a/dist/pkg-a.cjs.dev.js, packages/pkg-a/dist/pkg-a.cjs.prod.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
-    'use strict';
-
-    Object.defineProperty(exports, '__esModule', { value: true });
-
-    var externalPkg = require('external-pkg');
-
+    "use strict";
+    Object.defineProperty(exports, "__esModule", { value: true });
+    // packages/pkg-a/src/index.ts
     const a = true;
-    var index = "default";
-
+    var src_default = "default";
     exports.a = a;
-    exports["default"] = index;
-    Object.keys(externalPkg).forEach(function (k) {
-    	if (k !== 'default' && !exports.hasOwnProperty(k)) Object.defineProperty(exports, k, {
+    exports.default = src_default;
+    var external_pkg = require("external-pkg");
+    Object.keys(external_pkg).forEach(function(k) {
+    	if (k !== "default" && !Object.prototype.hasOwnProperty.call(exports, k)) Object.defineProperty(exports, k, {
     		enumerable: true,
-    		get: function () { return externalPkg[k]; }
+    		get: function() {
+    			return external_pkg[k];
+    		}
     	});
     });
 
@@ -2087,12 +2071,11 @@ test("export * from external", async () => {
     export { _default as default } from "./pkg-a.cjs.default.js";
 
     ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ packages/pkg-a/dist/pkg-a.esm.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
-    export * from 'external-pkg';
-
+    export * from "external-pkg";
+    // packages/pkg-a/src/index.ts
     const a = true;
-    var index = "default";
-
-    export { a, index as default };
+    var src_default = "default";
+    export { a, src_default as default };
 
   `);
 
@@ -2172,8 +2155,8 @@ test("type only export imported in .mts", async () => {
     //# sourceMappingURL=data:application/json;charset=utf-8;base64,eyJ2ZXJzaW9uIjozLCJmaWxlIjoicGtnLWEuY2pzLmQudHMiLCJzb3VyY2VSb290IjoiIiwic291cmNlcyI6WyIuL2RlY2xhcmF0aW9ucy9zcmMvaW5kZXguZC50cyJdLCJuYW1lcyI6W10sIm1hcHBpbmdzIjoiQUFBQSJ9
 
     ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ packages/pkg-a/dist/pkg-a.cjs.dev.js, packages/pkg-a/dist/pkg-a.cjs.prod.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
-    'use strict';
-
+    "use strict";
+    Object.defineProperty(exports, "__esModule", { value: true });
 
     ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ packages/pkg-a/dist/pkg-a.cjs.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
     'use strict';
@@ -2188,7 +2171,6 @@ test("type only export imported in .mts", async () => {
     import "./pkg-a.cjs.js";
 
     ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ packages/pkg-a/dist/pkg-a.esm.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
-
 
   `);
 
@@ -2232,16 +2214,6 @@ test("importConditionDefaultExport: default with use client", async () => {
 
   expect(await getFiles(dir, ["dist/**"], stripHashes("client")))
     .toMatchInlineSnapshot(`
-    ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ dist/client-this-is-not-the-real-hash-060b3d217893ddbe748563e6e98b804c.cjs.dev.js, dist/client-this-is-not-the-real-hash-060b3d217893ddbe748563e6e98b804c.cjs.prod.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
-    'use client';
-    'use strict';
-
-    Object.defineProperty(exports, '__esModule', { value: true });
-
-    function Something() {}
-
-    exports.Something = Something;
-
     ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ dist/client-this-is-not-the-real-hash-309cc5e233da5126cc473e58b428ae77.cjs.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
     'use strict';
 
@@ -2251,29 +2223,35 @@ test("importConditionDefaultExport: default with use client", async () => {
       module.exports = require("./client-some-hash.cjs.dev.js");
     }
 
-    ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ dist/client-this-is-not-the-real-hash-5330ac3fb575d424e728f3c1abe81dfa.esm.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
-    'use client';
+    ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ dist/client-this-is-not-the-real-hash-33c276266968cdd2bc2208a61ad6f088.cjs.dev.js, dist/client-this-is-not-the-real-hash-33c276266968cdd2bc2208a61ad6f088.cjs.prod.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
+    "use client";
+    Object.defineProperty(exports, "__esModule", { value: true });
+    // src/client.js
     function Something() {}
+    exports.Something = Something;
 
+    ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ dist/client-this-is-not-the-real-hash-a263b598f511511cf251daf211fc3840.esm.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
+    "use client";
+    // src/client.js
+    function Something() {}
     export { Something };
 
     ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ dist/pkg-a.cjs.default.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
     exports._default = require("./pkg-a.cjs.js").default;
 
     ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ dist/pkg-a.cjs.dev.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
-    'use strict';
-
-    Object.defineProperty(exports, '__esModule', { value: true });
-
-    var client = require('./client-some-hash.cjs.dev.js');
-
-    var index = "a";
-
-    Object.defineProperty(exports, 'Something', {
+    "use strict";
+    Object.defineProperty(exports, "__esModule", { value: true });
+    let __USE_CLIENT_IMPORT__883457da__USE_CLIENT_IMPORT___client = require("./client-some-hash.cjs.dev.js");
+    // src/index.js
+    var src_default = "a";
+    Object.defineProperty(exports, "Something", {
     	enumerable: true,
-    	get: function () { return client.Something; }
+    	get: function() {
+    		return __USE_CLIENT_IMPORT__883457da__USE_CLIENT_IMPORT___client.Something;
+    	}
     });
-    exports["default"] = index;
+    exports.default = src_default;
 
     ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ dist/pkg-a.cjs.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
     'use strict';
@@ -2291,26 +2269,24 @@ test("importConditionDefaultExport: default with use client", async () => {
     export { _default as default } from "./pkg-a.cjs.default.js";
 
     ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ dist/pkg-a.cjs.prod.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
-    'use strict';
-
-    Object.defineProperty(exports, '__esModule', { value: true });
-
-    var client = require('./client-some-hash.cjs.prod.js');
-
-    var index = "a";
-
-    Object.defineProperty(exports, 'Something', {
+    "use strict";
+    Object.defineProperty(exports, "__esModule", { value: true });
+    let __USE_CLIENT_IMPORT__883457da__USE_CLIENT_IMPORT___client = require("./client-some-hash.cjs.prod.js");
+    // src/index.js
+    var src_default = "a";
+    Object.defineProperty(exports, "Something", {
     	enumerable: true,
-    	get: function () { return client.Something; }
+    	get: function() {
+    		return __USE_CLIENT_IMPORT__883457da__USE_CLIENT_IMPORT___client.Something;
+    	}
     });
-    exports["default"] = index;
+    exports.default = src_default;
 
     ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ dist/pkg-a.esm.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
-    export { Something } from './client-some-hash.esm.js';
-
-    var index = "a";
-
-    export { index as default };
+    import { Something } from "./client-some-hash.esm.js";
+    // src/index.js
+    var src_default = "a";
+    export { Something, src_default as default };
 
   `);
 });
@@ -2349,47 +2325,62 @@ test("default from use client module", async () => {
 
   expect(await getFiles(dir, ["dist/**"], stripHashes("client")))
     .toMatchInlineSnapshot(`
-    ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ dist/client-this-is-not-the-real-hash-11db0c44c91085685398711059cda133.cjs.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
-    'use client';
-    'use strict';
-
-    Object.defineProperty(exports, '__esModule', { value: true });
-
+    ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ dist/client-this-is-not-the-real-hash-209beeb3f1d50a0bb979b18c01674c95.esm.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
+    "use client";
+    // src/client.js
     function Something() {}
-
-    exports["default"] = Something;
-
-    ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ dist/client-this-is-not-the-real-hash-31a4278303438daf0cbcc4f2d568e97a.esm.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
-    'use client';
-    function Something() {}
-
     export { Something as default };
 
+    ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ dist/client-this-is-not-the-real-hash-c5e549787e5a9b613130fba483716927.cjs.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
+    "use client";
+    Object.defineProperty(exports, "__esModule", { value: true });
+    // src/client.js
+    function Something() {}
+    exports.default = Something;
+
     ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ dist/pkg-a.cjs.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
-    'use strict';
-
-    Object.defineProperty(exports, '__esModule', { value: true });
-
-    var client = require('./client-some-hash.cjs.js');
-
-    function _interopDefault (e) { return e && e.__esModule ? e : { 'default': e }; }
-
-    var client__default = /*#__PURE__*/_interopDefault(client);
-
-    var index = "a";
-
-    Object.defineProperty(exports, 'Something', {
+    "use strict";
+    Object.defineProperty(exports, "__esModule", { value: true });
+    // \\0rolldown/runtime.js
+    var __create = Object.create;
+    var __defProp = Object.defineProperty;
+    var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
+    var __getOwnPropNames = Object.getOwnPropertyNames;
+    var __getProtoOf = Object.getPrototypeOf;
+    var __hasOwnProp = Object.prototype.hasOwnProperty;
+    var __copyProps = (to, from, except, desc) => {
+    	if (from && typeof from === "object" || typeof from === "function") {
+    		for (let key of __getOwnPropNames(from)) if (!__hasOwnProp.call(to, key) && key !== except) {
+    			desc = __getOwnPropDesc(from, key);
+    			__defProp(to, key, {
+    				get: desc && desc.get && !desc.configurable ? desc.get : () => from[key],
+    				enumerable: !desc || desc.enumerable
+    			});
+    		}
+    	}
+    	return to;
+    };
+    var __toESM = (mod, isNodeMode, target) => (target = mod != null ? __create(__getProtoOf(mod)) : {}, __copyProps(isNodeMode || !mod || !mod.__esModule || !__hasOwnProp.call(mod, "default") ? __defProp(target, "default", {
+    	value: mod,
+    	enumerable: true
+    }) : target, mod));
+    let __USE_CLIENT_IMPORT__883457da__USE_CLIENT_IMPORT___client = require("./client-some-hash.cjs.js");
+    __USE_CLIENT_IMPORT__883457da__USE_CLIENT_IMPORT___client = __toESM(__USE_CLIENT_IMPORT__883457da__USE_CLIENT_IMPORT___client);
+    // src/index.js
+    var src_default = "a";
+    Object.defineProperty(exports, "Something", {
     	enumerable: true,
-    	get: function () { return client__default["default"]; }
+    	get: function() {
+    		return __USE_CLIENT_IMPORT__883457da__USE_CLIENT_IMPORT___client.default;
+    	}
     });
-    exports["default"] = index;
+    exports.default = src_default;
 
     ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ dist/pkg-a.esm.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
-    export { default as Something } from './client-some-hash.esm.js';
-
-    var index = "a";
-
-    export { index as default };
+    import client_default from "./client-some-hash.esm.js";
+    // src/index.js
+    var src_default = "a";
+    export { client_default as Something, src_default as default };
 
   `);
 });
@@ -2521,12 +2512,12 @@ test("correct default export using mjs and dmts proxies with moduleResolution: b
   expect(await getFiles(dir, ["packages/*/dist/**"])).toMatchInlineSnapshot(`
     ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ packages/pkg-a/dist/declarations/src/index.d.ts ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
     export declare const thing = "index";
-    declare const _default: true;
+    declare const _default = true;
     export default _default;
 
     ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ packages/pkg-a/dist/declarations/src/something.d.ts ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
     export declare const something = "something";
-    declare const _default: 100;
+    declare const _default = 100;
     export default _default;
 
     ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ packages/pkg-a/dist/pkg-a.cjs.d.mts ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
@@ -2546,14 +2537,12 @@ test("correct default export using mjs and dmts proxies with moduleResolution: b
     exports._default = require("./pkg-a.cjs.js").default;
 
     ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ packages/pkg-a/dist/pkg-a.cjs.dev.js, packages/pkg-a/dist/pkg-a.cjs.prod.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
-    'use strict';
-
-    Object.defineProperty(exports, '__esModule', { value: true });
-
+    "use strict";
+    Object.defineProperty(exports, "__esModule", { value: true });
+    // packages/pkg-a/src/index.ts
     const thing = "index";
-    var index = true;
-
-    exports["default"] = index;
+    var src_default = true;
+    exports.default = src_default;
     exports.thing = thing;
 
     ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ packages/pkg-a/dist/pkg-a.cjs.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
@@ -2572,10 +2561,10 @@ test("correct default export using mjs and dmts proxies with moduleResolution: b
     export { _default as default } from "./pkg-a.cjs.default.js";
 
     ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ packages/pkg-a/dist/pkg-a.esm.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
+    // packages/pkg-a/src/index.ts
     const thing = "index";
-    var index = true;
-
-    export { index as default, thing };
+    var src_default = true;
+    export { src_default as default, thing };
 
   `);
 
@@ -2727,8 +2716,8 @@ test("type: module", async () => {
     //# sourceMappingURL=data:application/json;charset=utf-8;base64,eyJ2ZXJzaW9uIjozLCJmaWxlIjoibXVsdGlwbGUtZW50cnlwb2ludHMtbXVsdGlwbHkuZC50cyIsInNvdXJjZVJvb3QiOiIiLCJzb3VyY2VzIjpbIi4vZGVjbGFyYXRpb25zL3NyYy9tdWx0aXBseS5kLnRzIl0sIm5hbWVzIjpbXSwibWFwcGluZ3MiOiJBQUFBIn0=
 
     ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ dist/multiple-entrypoints-multiply.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
+    // src/multiply.ts
     let b = "b";
-
     export { b };
 
     ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ dist/multiple-entrypoints.d.ts ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
@@ -2736,8 +2725,8 @@ test("type: module", async () => {
     //# sourceMappingURL=data:application/json;charset=utf-8;base64,eyJ2ZXJzaW9uIjozLCJmaWxlIjoibXVsdGlwbGUtZW50cnlwb2ludHMuZC50cyIsInNvdXJjZVJvb3QiOiIiLCJzb3VyY2VzIjpbIi4vZGVjbGFyYXRpb25zL3NyYy9pbmRleC5kLnRzIl0sIm5hbWVzIjpbXSwibWFwcGluZ3MiOiJBQUFBIn0=
 
     ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ dist/multiple-entrypoints.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
+    // src/index.ts
     let a = "a";
-
     export { a };
 
   `);
@@ -2817,8 +2806,8 @@ test("type: module with conditions", async () => {
     //# sourceMappingURL=data:application/json;charset=utf-8;base64,eyJ2ZXJzaW9uIjozLCJmaWxlIjoibXVsdGlwbGUtZW50cnlwb2ludHMtbXVsdGlwbHkuZC50cyIsInNvdXJjZVJvb3QiOiIiLCJzb3VyY2VzIjpbIi4vZGVjbGFyYXRpb25zL3NyYy9tdWx0aXBseS5kLnRzIl0sIm5hbWVzIjpbXSwibWFwcGluZ3MiOiJBQUFBIn0=
 
     ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ dist/multiple-entrypoints-multiply.js, dist/multiple-entrypoints-multiply.node.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
+    // src/multiply.ts
     let b = "b";
-
     export { b };
 
     ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ dist/multiple-entrypoints.d.ts ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
@@ -2826,13 +2815,13 @@ test("type: module with conditions", async () => {
     //# sourceMappingURL=data:application/json;charset=utf-8;base64,eyJ2ZXJzaW9uIjozLCJmaWxlIjoibXVsdGlwbGUtZW50cnlwb2ludHMuZC50cyIsInNvdXJjZVJvb3QiOiIiLCJzb3VyY2VzIjpbIi4vZGVjbGFyYXRpb25zL3NyYy9pbmRleC5kLnRzIl0sIm5hbWVzIjpbXSwibWFwcGluZ3MiOiJBQUFBIn0=
 
     ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ dist/multiple-entrypoints.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
+    // src/default.ts
     let env = "default";
-
     export { env };
 
     ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ dist/multiple-entrypoints.node.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
+    // src/node.ts
     let env = "node";
-
     export { env };
 
   `);

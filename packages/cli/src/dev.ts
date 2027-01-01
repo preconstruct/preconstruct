@@ -23,6 +23,9 @@ import path from "path";
 import normalizePath from "normalize-path";
 import { Entrypoint } from "./entrypoint";
 import { validateProject } from "./validate";
+import { FatalError } from "./errors";
+import { getOxcConfig } from "./transpiler";
+import { createNativeRequire } from "./native-require";
 
 let tsExtensionPattern = /\.tsx?$/;
 
@@ -39,6 +42,34 @@ export async function hasDtsFile(entrypoint: Entrypoint) {
   return false;
 }
 
+function hasDefaultExportWithOxc(entrypoint: Entrypoint, content: string) {
+  const { parseSync } = createNativeRequire(__dirname)(
+    "rolldown/utils"
+  ) as typeof import("rolldown/utils");
+  const { errors, module } = parseSync(entrypoint.source, content, {
+    sourceType: "module",
+    // JSX is allowed in .js files
+    ...(entrypoint.source.endsWith(".js") && { lang: "jsx" }),
+  });
+  if (errors.length) {
+    throw new FatalError(
+      `${path.relative(
+        entrypoint.package.project.directory,
+        entrypoint.source
+      )} could not be parsed:\n${errors
+        .map((error) => error.codeframe ?? error.message)
+        .join("\n")}`,
+      entrypoint.name
+    );
+  }
+  return module.staticExports.some((statement) =>
+    statement.entries.some(
+      ({ exportName }) =>
+        exportName.kind === "Default" || exportName.name === "default"
+    )
+  );
+}
+
 // technically we should consider three states 'no-default' | 'default' | 'type-only-default'
 // but we don't handle that correctly for builds right now anyway and i don't think people are
 // really doing type-only default exports so i'm not worrying about it right now
@@ -46,6 +77,13 @@ export async function entrypointHasDefaultExport(
   entrypoint: Entrypoint,
   content: string
 ) {
+  if (entrypoint.package.project.transpiler === "oxc") {
+    // most modules without a default export don't have to be parsed at all
+    return (
+      /\bdefault\b/.test(content) &&
+      hasDefaultExportWithOxc(entrypoint, content)
+    );
+  }
   // this regex won't tell us that a module definitely has a default export
   // if it doesn't match though, it will tell us that the module
   // definitely _doesn't_ have a default export
@@ -188,6 +226,8 @@ export default async function dev(projectDir: string) {
   await Promise.all(
     project.packages.map(async (pkg) => {
       const exportsFieldConfig = pkg.exportsFieldConfig();
+      const oxcConfig =
+        project.transpiler === "oxc" ? getOxcConfig(pkg) : undefined;
       let distDirectory = path.join(pkg.directory, "dist");
       await fs.remove(distDirectory);
       await fs.ensureDir(distDirectory);
@@ -244,7 +284,10 @@ export default async function dev(projectDir: string) {
             }
             return Promise.all(entrypointPromises);
           }
-          const cjsTemplate = commonjsRequireHookTemplate(entrypoint);
+          const cjsTemplate = commonjsRequireHookTemplate(
+            entrypoint,
+            oxcConfig
+          );
           if (exportsFieldConfig?.conditions.kind === "imports") {
             for (const conditions of exportsFieldConfig.conditions.groups.keys()) {
               const distRoot = project.experimentalFlags.distInRoot
@@ -412,7 +455,10 @@ async function cleanEntrypoint(entrypoint: Entrypoint) {
   }
 }
 
-function commonjsRequireHookTemplate(entrypoint: Entrypoint) {
+function commonjsRequireHookTemplate(
+  entrypoint: Entrypoint,
+  oxcConfig: ReturnType<typeof getOxcConfig> | undefined
+) {
   const distDirectory = path.join(
     (entrypoint.package.project.experimentalFlags.distInRoot
       ? entrypoint.package
@@ -420,36 +466,41 @@ function commonjsRequireHookTemplate(entrypoint: Entrypoint) {
     ).directory,
     "dist"
   );
-  let entrypointPath = normalizePath(
-    path.relative(distDirectory, entrypoint.source)
-  );
+  const relativeToDist = (pathname: string) =>
+    normalizePath(path.relative(distDirectory, pathname));
+  const hookDirectory = path.dirname(require.resolve("@preconstruct/hook"));
+  const hookArguments: unknown[] = [
+    relativeToDist(entrypoint.package.project.directory),
+    relativeToDist(entrypoint.package.directory),
+  ];
+  if (oxcConfig) {
+    hookArguments.push(
+      oxcConfig.tsconfig && relativeToDist(oxcConfig.tsconfig),
+      oxcConfig.options
+    );
+  }
   return `"use strict";
 // this file might look strange and you might be wondering what it's for
 // it's lets you import your source files by importing this entrypoint
 // as you would import it if it was built with preconstruct build
 // this file is slightly different to some others though
-// it has a require hook which compiles your code with Babel
-// this means that you don't have to set up @babel/register or anything like that
+// it has a require hook which compiles your code with ${
+    oxcConfig ? "Oxc" : "Babel"
+  }
+// this means that you don't have to set up ${
+    oxcConfig ? "a require hook" : "@babel/register"
+  } or anything like that
 // but you can still require this module and it'll be compiled
 
 // this bit of code imports the require hook and registers it
 let unregister = require(${JSON.stringify(
-    normalizePath(
-      path.relative(
-        distDirectory,
-        path.dirname(require.resolve("@preconstruct/hook"))
-      )
-    )
-  )}).___internalHook(typeof __dirname === 'undefined' ? undefined : __dirname, ${JSON.stringify(
-    normalizePath(
-      path.relative(distDirectory, entrypoint.package.project.directory)
-    )
-  )}, ${JSON.stringify(
-    normalizePath(path.relative(distDirectory, entrypoint.package.directory))
-  )});
+    relativeToDist(oxcConfig ? path.join(hookDirectory, "oxc") : hookDirectory)
+  )}).___internalHook(typeof __dirname === 'undefined' ? undefined : __dirname, ${hookArguments
+    .map((argument) => JSON.stringify(argument))
+    .join(", ")});
 
 // this re-exports the source file
-module.exports = require(${JSON.stringify(entrypointPath)});
+module.exports = require(${JSON.stringify(relativeToDist(entrypoint.source))});
 
 unregister();
 `;

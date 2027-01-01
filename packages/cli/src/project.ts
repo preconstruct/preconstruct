@@ -7,6 +7,7 @@ import { Package } from "./package";
 import { validateIncludedFiles } from "./validate-included-files";
 import { FatalError } from "./errors";
 import { JSONValue, parseImportConditionDefaultExportOption } from "./utils";
+import { OxcOptions, parseOxcOptions, parseTranspiler } from "./transpiler";
 
 const allSettled = (promises: Promise<any>[]) =>
   Promise.all(
@@ -26,6 +27,9 @@ export class Project extends Item<{
     packages?: JSONValue;
     distFilenameStrategy?: JSONValue;
     exports?: JSONValue;
+    transpiler?: JSONValue;
+    oxc?: JSONValue;
+    typescript?: JSONValue;
     ___experimentalFlags_WILL_CHANGE_IN_PATCH: {
       logCompiledFiles?: JSONValue;
       keepDynamicImportAsDynamicImportInCommonJS?: JSONValue;
@@ -59,6 +63,37 @@ export class Project extends Item<{
       typeModule: !!config.typeModule,
       checkTypeDependencies: !!config.checkTypeDependencies,
     };
+  }
+  /** This is undefined when the project doesn't explicitly choose a transpiler. */
+  get configTranspiler() {
+    const { transpiler } = this.json.preconstruct;
+    // the project isn't required to have a name so it's only read when it's needed
+    return transpiler === undefined
+      ? undefined
+      : parseTranspiler(transpiler, this.name);
+  }
+  get transpiler() {
+    return this.configTranspiler ?? "oxc";
+  }
+  get oxcOptions(): OxcOptions {
+    const { oxc } = this.json.preconstruct;
+    return oxc === undefined ? {} : parseOxcOptions(oxc, this.name);
+  }
+  /** The package that is used to generate declarations. */
+  get typescriptPackage(): "typescript" | "tsrs" {
+    const value = this.json.preconstruct.typescript;
+    if (value === undefined) {
+      return "typescript";
+    }
+    if (value === "typescript" || value === "tsrs") {
+      return value;
+    }
+    throw new FatalError(
+      `the "preconstruct.typescript" field must be "typescript" or "tsrs" but it is ${JSON.stringify(
+        value
+      )}`,
+      this.name
+    );
   }
   get configPackages(): Array<string> {
     if (this.json.preconstruct.packages === undefined) {

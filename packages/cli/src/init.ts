@@ -4,6 +4,7 @@ import { promptInput } from "./prompt";
 import { FatalError, FixableError } from "./errors";
 import { success, info } from "./logger";
 import { infos, confirms, errors, inputs } from "./messages";
+import { chooseTranspilerIfNeeded } from "./transpiler";
 import { isFieldValid, isUmdNameSpecified } from "./validate";
 
 async function doInit(pkg: Package) {
@@ -99,7 +100,18 @@ async function doInit(pkg: Package) {
 export default async function init(directory: string) {
   let project = await Project.create(directory);
 
+  const didModifyProject = await chooseTranspilerIfNeeded(project);
+
   await Promise.all(project.packages.map(doInit));
+
+  // a package at the root shares its package.json with the project
+  // so it's already saved when it has an entrypoint there
+  const isProjectSaved = project.packages.some((pkg) =>
+    pkg.entrypoints.some((entrypoint) => entrypoint.path === project.path)
+  );
+  if (didModifyProject && !isProjectSaved) {
+    await project.save();
+  }
 
   success("initialised project!");
 }

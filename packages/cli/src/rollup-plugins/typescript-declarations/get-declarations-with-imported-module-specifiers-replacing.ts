@@ -1,12 +1,8 @@
 import normalizePath from "normalize-path";
 import path from "path";
-import {
-  EmittedDeclarationOutput,
-  getDeclarationsForFile,
-  getDiagnosticsHost,
-  TS,
-} from "./common";
-import { Program, ResolvedModuleFull } from "typescript";
+import type { ResolvedModule } from "typescript/async";
+import { EmittedDeclarationOutput, getDeclarationsForFile } from "./common";
+import { LoadedProgram, TypeScriptSession } from "./load-typescript";
 import { FatalError } from "../../errors";
 import { Package } from "../../package";
 
@@ -21,7 +17,7 @@ function replaceExt(filename: string) {
 function checkTypeImportDeclaredInDeps(
   resolved: string,
   pkg: Package,
-  filename: () => string
+  filename: string
 ) {
   const split = normalizePath(resolved).split("/");
   const lastNodeModulesIndex = split.lastIndexOf("node_modules");
@@ -40,86 +36,106 @@ function checkTypeImportDeclaredInDeps(
     throw new FatalError(
       `dependency ${JSON.stringify(
         pkgNameOrScope
-      )} used by types for ${filename()} is not declared in dependencies or peerDependencies`,
+      )} used by types for ${filename} is not declared in dependencies or peerDependencies`,
       pkg.name
     );
   }
 }
 
-export function getDeclarationsWithImportedModuleSpecifiersReplacing(
-  typescript: TS,
-  program: Program,
+export async function getDeclarationsWithImportedModuleSpecifiersReplacing(
+  session: TypeScriptSession,
+  loadedProgram: LoadedProgram,
   normalizedPkgDir: string,
   pkg: Package,
   resolveModuleName: (
     moduleName: string,
-    containingFile: string
-  ) => ResolvedModuleFull | undefined,
+    containingDirectory: string
+  ) => Promise<ResolvedModule | undefined>,
   resolvedEntrypointSources: string[]
-): EmittedDeclarationOutput[] {
+): Promise<EmittedDeclarationOutput[]> {
   const projectDir = pkg.project.directory;
-  const depQueue = new Set(resolvedEntrypointSources);
-  const diagnosticsHost = getDiagnosticsHost(typescript, projectDir);
   const normalizedPkgDirNodeModules = normalizePath(
     path.join(normalizedPkgDir, "node_modules")
   );
-  const emitted: EmittedDeclarationOutput[] = [];
   const { checkTypeDependencies } = pkg.project.experimentalFlags;
 
-  for (const filename of depQueue) {
-    const handleImport = (imported: string): string => {
-      const resolvedModule = resolveModuleName(imported, filename);
-      if (
-        !resolvedModule ||
-        !resolvedModule.resolvedFileName.startsWith(normalizedPkgDir) ||
-        resolvedModule.resolvedFileName.startsWith(normalizedPkgDirNodeModules)
-      ) {
-        if (resolvedModule && checkTypeDependencies) {
-          checkTypeImportDeclaredInDeps(
-            resolvedModule.resolvedFileName,
-            pkg,
-            () => {
-              const sourceFile = program.getSourceFile(
-                typescript.sys.useCaseSensitiveFileNames
-                  ? filename
-                  : filename.toLowerCase()
-              );
-              return normalizePath(
-                path.relative(
-                  pkg.directory,
-                  sourceFile ? sourceFile.fileName : filename
-                )
-              );
-            }
-          );
-        }
+  const getDeclarations = async (filename: string) => {
+    const dependencies: string[] = [];
 
-        return imported;
-      }
-
-      depQueue.add(resolvedModule.resolvedFileName);
-
-      let forImport = replaceExt(
-        normalizePath(
-          path.relative(path.dirname(filename), resolvedModule.resolvedFileName)
+    const replaceSpecifiers = async (moduleSpecifiers: string[]) => {
+      const resolvedModules = await Promise.all(
+        moduleSpecifiers.map((moduleSpecifier) =>
+          resolveModuleName(moduleSpecifier, path.posix.dirname(filename))
         )
       );
-      if (!forImport.startsWith("../")) {
-        forImport = `./${forImport}`;
+      const replacements = new Map<string, string>();
+      for (const [index, moduleSpecifier] of moduleSpecifiers.entries()) {
+        const resolvedFileName = resolvedModules[index]?.resolvedFileName;
+        if (resolvedFileName === undefined) continue;
+        if (
+          !resolvedFileName.startsWith(normalizedPkgDir) ||
+          resolvedFileName.startsWith(normalizedPkgDirNodeModules)
+        ) {
+          if (checkTypeDependencies) {
+            // on case-insensitive file systems, an import can use a different casing than the program
+            const sourceFile = await loadedProgram.program.getSourceFile(
+              filename
+            );
+            checkTypeImportDeclaredInDeps(
+              resolvedFileName,
+              pkg,
+              normalizePath(
+                path.relative(pkg.directory, sourceFile?.fileName ?? filename)
+              )
+            );
+          }
+          continue;
+        }
+
+        dependencies.push(resolvedFileName);
+
+        let forImport = replaceExt(
+          normalizePath(path.relative(path.dirname(filename), resolvedFileName))
+        );
+        if (!forImport.startsWith("../")) {
+          forImport = `./${forImport}`;
+        }
+        replacements.set(moduleSpecifier, forImport);
       }
-      return forImport;
+      return replacements;
     };
-    const output = getDeclarationsForFile(
+
+    const output = await getDeclarationsForFile(
       filename,
-      typescript,
-      program,
+      session,
+      loadedProgram,
       normalizedPkgDir,
       projectDir,
-      diagnosticsHost,
-      handleImport
+      replaceSpecifiers
     );
+    return { output, dependencies };
+  };
 
-    emitted.push(output);
+  const emitted: EmittedDeclarationOutput[] = [];
+  const seen = new Set(resolvedEntrypointSources);
+  let queue = [...seen];
+  while (queue.length) {
+    // every file has to settle before an error is thrown because the program can be disposed after that,
+    // it also means that the first error doesn't depend on timing
+    const results = await Promise.allSettled(queue.map(getDeclarations));
+    queue = [];
+    for (const result of results) {
+      if (result.status === "rejected") {
+        throw result.reason;
+      }
+      emitted.push(result.value.output);
+      for (const dependency of result.value.dependencies) {
+        if (!seen.has(dependency)) {
+          seen.add(dependency);
+          queue.push(dependency);
+        }
+      }
+    }
   }
   return emitted;
 }

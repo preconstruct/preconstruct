@@ -6,6 +6,10 @@
       "ignoreDependencies": ["@preconstruct/eslint-plugin-format-js-tag"]
     },
     "packages/*": {},
+    "packages/hook": {
+      "entry": ["oxc/index.js"],
+      "ignoreDependencies": ["@oxc-project/runtime"]
+    },
     "packages/cli": {
       "entry": ["src/cli.ts", "src/build/watch.ts", "src/worker.ts"],
       "ignoreDependencies": ["@babel/runtime", "@babel/helpers"]

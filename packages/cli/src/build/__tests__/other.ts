@@ -44,48 +44,32 @@ test("browser", async () => {
   await build(dir);
   expect(await getDist(dir)).toMatchInlineSnapshot(`
     ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ dist/browser.browser.cjs.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
-    'use strict';
-
-    Object.defineProperty(exports, '__esModule', { value: true });
-
+    "use strict";
+    Object.defineProperty(exports, "__esModule", { value: true });
+    // src/index.js
     let thing = "wow";
-    {
-      thing = "something";
-    }
-    {
-      thing += "other";
-    }
-    var thing$1 = thing;
-
-    exports["default"] = thing$1;
+    thing = "something";
+    thing += "other";
+    var src_default = thing;
+    exports.default = src_default;
 
     ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ dist/browser.browser.esm.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
+    // src/index.js
     let thing = "wow";
-    {
-      thing = "something";
-    }
-    {
-      thing += "other";
-    }
-    var thing$1 = thing;
-
-    export { thing$1 as default };
+    thing = "something";
+    thing += "other";
+    var src_default = thing;
+    export { src_default as default };
 
     ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ dist/browser.cjs.dev.js, dist/browser.cjs.prod.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
-    'use strict';
-
-    Object.defineProperty(exports, '__esModule', { value: true });
-
+    "use strict";
+    Object.defineProperty(exports, "__esModule", { value: true });
+    // src/index.js
     let thing = "wow";
-    if (typeof window !== "undefined") {
-      thing = "something";
-    }
-    if (typeof document !== undefined) {
-      thing += "other";
-    }
-    var thing$1 = thing;
-
-    exports["default"] = thing$1;
+    if (typeof window !== "undefined") thing = "something";
+    thing += "other";
+    var src_default = thing;
+    exports.default = src_default;
 
     ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ dist/browser.cjs.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
     'use strict';
@@ -97,16 +81,12 @@ test("browser", async () => {
     }
 
     ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ dist/browser.esm.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
+    // src/index.js
     let thing = "wow";
-    if (typeof window !== "undefined") {
-      thing = "something";
-    }
-    if (typeof document !== undefined) {
-      thing += "other";
-    }
-    var thing$1 = thing;
-
-    export { thing$1 as default };
+    if (typeof window !== "undefined") thing = "something";
+    thing += "other";
+    var src_default = thing;
+    export { src_default as default };
 
   `);
 });
@@ -143,36 +123,24 @@ test("browser no module", async () => {
     await getFiles(tmpPath, ["**/*", "!node_modules/**", "!pnpm-lock.yaml"])
   ).toMatchInlineSnapshot(`
     ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ dist/browser-no-module.browser.cjs.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
-    'use strict';
-
-    Object.defineProperty(exports, '__esModule', { value: true });
-
+    "use strict";
+    Object.defineProperty(exports, "__esModule", { value: true });
+    // src/index.js
     let thing = "wow";
-    {
-      thing = "something";
-    }
-    {
-      thing += "other";
-    }
-    var thing$1 = thing;
-
-    exports["default"] = thing$1;
+    thing = "something";
+    thing += "other";
+    var src_default = thing;
+    exports.default = src_default;
 
     ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ dist/browser-no-module.cjs.dev.js, dist/browser-no-module.cjs.prod.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
-    'use strict';
-
-    Object.defineProperty(exports, '__esModule', { value: true });
-
+    "use strict";
+    Object.defineProperty(exports, "__esModule", { value: true });
+    // src/index.js
     let thing = "wow";
-    if (typeof window !== "undefined") {
-      thing = "something";
-    }
-    if (typeof document !== undefined) {
-      thing += "other";
-    }
-    var thing$1 = thing;
-
-    exports["default"] = thing$1;
+    if (typeof window !== "undefined") thing = "something";
+    thing += "other";
+    var src_default = thing;
+    exports.default = src_default;
 
     ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ dist/browser-no-module.cjs.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
     'use strict';
@@ -227,39 +195,45 @@ test("typescript", async () => {
     //# sourceMappingURL=data:application/json;charset=utf-8;base64,eyJ2ZXJzaW9uIjozLCJmaWxlIjoidHlwZXNjcmlwdC5janMuZC50cyIsInNvdXJjZVJvb3QiOiIiLCJzb3VyY2VzIjpbIi4vZGVjbGFyYXRpb25zL3NyYy9pbmRleC5kLnRzIl0sIm5hbWVzIjpbXSwibWFwcGluZ3MiOiJBQUFBIn0=
 
     ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ dist/typescript.cjs.dev.js, dist/typescript.cjs.prod.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
-    'use strict';
-
-    Object.defineProperty(exports, '__esModule', { value: true });
-
-    var path = require('path');
-
-    function _interopNamespace(e) {
-    	if (e && e.__esModule) return e;
-    	var n = Object.create(null);
-    	if (e) {
-    		Object.keys(e).forEach(function (k) {
-    			if (k !== 'default') {
-    				var d = Object.getOwnPropertyDescriptor(e, k);
-    				Object.defineProperty(n, k, d.get ? d : {
-    					enumerable: true,
-    					get: function () { return e[k]; }
-    				});
-    			}
-    		});
+    "use strict";
+    Object.defineProperty(exports, "__esModule", { value: true });
+    // \\0rolldown/runtime.js
+    var __create = Object.create;
+    var __defProp = Object.defineProperty;
+    var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
+    var __getOwnPropNames = Object.getOwnPropertyNames;
+    var __getProtoOf = Object.getPrototypeOf;
+    var __hasOwnProp = Object.prototype.hasOwnProperty;
+    var __copyProps = (to, from, except, desc) => {
+    	if (from && typeof from === "object" || typeof from === "function") {
+    		for (let key of __getOwnPropNames(from)) if (!__hasOwnProp.call(to, key) && key !== except) {
+    			desc = __getOwnPropDesc(from, key);
+    			__defProp(to, key, {
+    				get: desc && desc.get && !desc.configurable ? desc.get : () => from[key],
+    				enumerable: !desc || desc.enumerable
+    			});
+    		}
     	}
-    	n["default"] = e;
-    	return Object.freeze(n);
-    }
-
-    var path__namespace = /*#__PURE__*/_interopNamespace(path);
-
+    	return to;
+    };
+    var __toESM = (mod, isNodeMode, target) => (target = mod != null ? __create(__getProtoOf(mod)) : {}, __copyProps(isNodeMode || !mod || !mod.__esModule || !__hasOwnProp.call(mod, "default") ? __defProp(target, "default", {
+    	value: mod,
+    	enumerable: true
+    }) : target, mod));
+    let path = require("path");
+    path = __toESM(path);
+    // src/one-more-thing.js
     let obj = {};
-
+    // src/index.ts
     let thing = "something";
-
-    exports.path = path__namespace;
-    exports["default"] = thing;
+    exports.default = thing;
     exports.obj = obj;
+    Object.defineProperty(exports, "path", {
+    	enumerable: true,
+    	get: function() {
+    		return path;
+    	}
+    });
 
     ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ dist/typescript.cjs.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
     'use strict';
@@ -271,14 +245,12 @@ test("typescript", async () => {
     }
 
     ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ dist/typescript.esm.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
-    import * as path from 'path';
-    export { path };
-
+    import * as path from "path";
+    // src/one-more-thing.js
     let obj = {};
-
+    // src/index.ts
     let thing = "something";
-
-    export { thing as default, obj };
+    export { thing as default, obj, path };
 
   `);
 });
@@ -300,6 +272,7 @@ test("typescript with forced dts emit", async () => {
         "@types/webpack-env": "^1.15.1",
         typescript: "^3.8.3",
       },
+      preconstruct: { transpiler: "babel" },
     }),
     ".babelrc": JSON.stringify({
       presets: [
@@ -433,24 +406,15 @@ test("typescript with forced dts emit", async () => {
     //# sourceMappingURL=data:application/json;charset=utf-8;base64,eyJ2ZXJzaW9uIjozLCJmaWxlIjoidHlwZXNjcmlwdC1mb3JjZS1kdHMtZW1pdC5janMuZC50cyIsInNvdXJjZVJvb3QiOiIiLCJzb3VyY2VzIjpbIi4vZGVjbGFyYXRpb25zL3NyYy9pbmRleC5kLnRzIl0sIm5hbWVzIjpbXSwibWFwcGluZ3MiOiJBQUFBIn0=
 
     ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ dist/typescript-force-dts-emit.cjs.dev.js, dist/typescript-force-dts-emit.cjs.prod.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
-    'use strict';
-
-    Object.defineProperty(exports, '__esModule', { value: true });
-
-    var toolkit = require('@reduxjs/toolkit');
-
-    // @ts-ignore (installed during test)
-    var rootReducer = toolkit.combineReducers({
-      /* blah blah blah */
-    });
-
-    // @ts-ignore (installed during test)
+    "use strict";
+    Object.defineProperty(exports, "__esModule", { value: true });
+    let _reduxjs_toolkit = require("@reduxjs/toolkit");
+    // src/root-reducer.ts
+    var rootReducer = (0, _reduxjs_toolkit.combineReducers)({});
+    // src/create-store.ts
     function createStore() {
-      return toolkit.configureStore({
-        reducer: rootReducer
-      });
+    	return (0, _reduxjs_toolkit.configureStore)({ reducer: rootReducer });
     }
-
     exports.createStore = createStore;
 
     ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ dist/typescript-force-dts-emit.cjs.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
@@ -463,20 +427,13 @@ test("typescript with forced dts emit", async () => {
     }
 
     ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ dist/typescript-force-dts-emit.esm.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
-    import { combineReducers, configureStore } from '@reduxjs/toolkit';
-
-    // @ts-ignore (installed during test)
-    var rootReducer = combineReducers({
-      /* blah blah blah */
-    });
-
-    // @ts-ignore (installed during test)
+    import { combineReducers, configureStore } from "@reduxjs/toolkit";
+    // src/root-reducer.ts
+    var rootReducer = combineReducers({});
+    // src/create-store.ts
     function createStore() {
-      return configureStore({
-        reducer: rootReducer
-      });
+    	return configureStore({ reducer: rootReducer });
     }
-
     export { createStore };
 
   `);
@@ -551,9 +508,8 @@ test("package with exports resolvable", async () => {
     ])
   ).toMatchInlineSnapshot(`
     ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ dist/package-exports-resolvable-but-not-in-deps.umd.min.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
-    !function(e,o){"object"==typeof exports&&"undefined"!=typeof module?module.exports=o():"function"==typeof define&&define.amd?define(o):(e="undefined"!=typeof globalThis?globalThis:e||self).packageExportsResolvableButNotInDeps=o()}(this,(function(){"use strict";return function(e){return function(e){console.log(e)}(e)}}));
+    "use strict";(function(e,t){typeof exports==\`object\`&&typeof module<\`u\`?module.exports=t():typeof define==\`function\`&&define.amd?define([],t):(e=typeof globalThis<\`u\`?globalThis:e||self,e.packageExportsResolvableButNotInDeps=t())})(this,function(){return function(e){return function(e){console.log(e)}(e)}});
     //# sourceMappingURL=package-exports-resolvable-but-not-in-deps.umd.min.js.map
-
   `);
 });
 
@@ -635,6 +591,7 @@ test("using external @babel/runtime helpers", async () => {
       dependencies: {
         "@babel/runtime": "^7.0.0",
       },
+      preconstruct: { transpiler: "babel" },
     }),
     ".babelrc": JSON.stringify({
       presets: [require.resolve("@babel/preset-env")],
@@ -651,18 +608,40 @@ test("using external @babel/runtime helpers", async () => {
     await getFiles(tmpPath, ["**/*", "!node_modules/**", "!pnpm-lock.yaml"])
   ).toMatchInlineSnapshot(`
     ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ dist/external-babel-runtime.cjs.dev.js, dist/external-babel-runtime.cjs.prod.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
-    'use strict';
-
-    Object.defineProperty(exports, '__esModule', { value: true });
-
-    var _createClass = require('@babel/runtime/helpers/createClass');
-    var _classCallCheck = require('@babel/runtime/helpers/classCallCheck');
-
-    var Foo = /*#__PURE__*/_createClass(function Foo() {
-      _classCallCheck(this, Foo);
+    "use strict";
+    Object.defineProperty(exports, "__esModule", { value: true });
+    // \\0rolldown/runtime.js
+    var __create = Object.create;
+    var __defProp = Object.defineProperty;
+    var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
+    var __getOwnPropNames = Object.getOwnPropertyNames;
+    var __getProtoOf = Object.getPrototypeOf;
+    var __hasOwnProp = Object.prototype.hasOwnProperty;
+    var __copyProps = (to, from, except, desc) => {
+    	if (from && typeof from === "object" || typeof from === "function") {
+    		for (let key of __getOwnPropNames(from)) if (!__hasOwnProp.call(to, key) && key !== except) {
+    			desc = __getOwnPropDesc(from, key);
+    			__defProp(to, key, {
+    				get: desc && desc.get && !desc.configurable ? desc.get : () => from[key],
+    				enumerable: !desc || desc.enumerable
+    			});
+    		}
+    	}
+    	return to;
+    };
+    var __toESM = (mod, isNodeMode, target) => (target = mod != null ? __create(__getProtoOf(mod)) : {}, __copyProps(isNodeMode || !mod || !mod.__esModule || !__hasOwnProp.call(mod, "default") ? __defProp(target, "default", {
+    	value: mod,
+    	enumerable: true
+    }) : target, mod));
+    let _babel_runtime_helpers_createClass = require("@babel/runtime/helpers/createClass");
+    let _babel_runtime_helpers_classCallCheck = require("@babel/runtime/helpers/classCallCheck");
+    _babel_runtime_helpers_createClass = __toESM(_babel_runtime_helpers_createClass);
+    _babel_runtime_helpers_classCallCheck = __toESM(_babel_runtime_helpers_classCallCheck);
+    // src/index.js
+    var Foo = /*#__PURE__*/ (0, _babel_runtime_helpers_createClass.default)(function Foo() {
+    	(0, _babel_runtime_helpers_classCallCheck.default)(this, Foo);
     });
-
-    exports["default"] = Foo;
+    exports.default = Foo;
 
     ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ dist/external-babel-runtime.cjs.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
     'use strict';
@@ -674,17 +653,16 @@ test("using external @babel/runtime helpers", async () => {
     }
 
     ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ dist/external-babel-runtime.esm.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
-    import _createClass from '@babel/runtime/helpers/esm/createClass';
-    import _classCallCheck from '@babel/runtime/helpers/esm/classCallCheck';
-
-    var Foo = /*#__PURE__*/_createClass(function Foo() {
-      _classCallCheck(this, Foo);
+    import _createClass from "@babel/runtime/helpers/esm/createClass";
+    import _classCallCheck from "@babel/runtime/helpers/esm/classCallCheck";
+    // src/index.js
+    var Foo = /*#__PURE__*/ _createClass(function Foo() {
+    	_classCallCheck(this, Foo);
     });
-
     export { Foo as default };
 
     ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ package.json ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
-    {"name":"external-babel-runtime","main":"dist/external-babel-runtime.cjs.js","module":"dist/external-babel-runtime.esm.js","dependencies":{"@babel/runtime":"^7.0.0"}}
+    {"name":"external-babel-runtime","main":"dist/external-babel-runtime.cjs.js","module":"dist/external-babel-runtime.esm.js","dependencies":{"@babel/runtime":"^7.0.0"},"preconstruct":{"transpiler":"babel"}}
     ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ src/index.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
     export default class Foo {}
   `);
@@ -728,13 +706,11 @@ test("should lazily get globals", async () => {
     await getFiles(tmpPath, ["**/*.js", "!node_modules/**", "!pnpm-lock.yaml"])
   ).toMatchInlineSnapshot(`
     ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ dist/umd-unused-peer-dep.cjs.dev.js, dist/umd-unused-peer-dep.cjs.prod.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
-    'use strict';
-
-    Object.defineProperty(exports, '__esModule', { value: true });
-
-    var index = "something";
-
-    exports["default"] = index;
+    "use strict";
+    Object.defineProperty(exports, "__esModule", { value: true });
+    // src/index.js
+    var src_default = "something";
+    exports.default = src_default;
 
     ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ dist/umd-unused-peer-dep.cjs.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
     'use strict';
@@ -746,9 +722,8 @@ test("should lazily get globals", async () => {
     }
 
     ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ dist/umd-unused-peer-dep.umd.min.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
-    !function(e,n){"object"==typeof exports&&"undefined"!=typeof module?module.exports=n():"function"==typeof define&&define.amd?define(n):(e="undefined"!=typeof globalThis?globalThis:e||self).validPackage=n()}(this,(function(){"use strict";return"something"}));
+    "use strict";(function(e,t){typeof exports==\`object\`&&typeof module<\`u\`?module.exports=t():typeof define==\`function\`&&define.amd?define([],t):(e=typeof globalThis<\`u\`?globalThis:e||self,e.validPackage=t())})(this,function(){return\`something\`});
     //# sourceMappingURL=umd-unused-peer-dep.umd.min.js.map
-
     ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ src/index.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
     export default "something";
   `);
@@ -820,15 +795,18 @@ test("builds package using eval", async () => {
 
   expect(await getDist(dir)).toMatchInlineSnapshot(`
     ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ dist/pkg.cjs.dev.js, dist/pkg.cjs.prod.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
-    'use strict';
-
-    Object.defineProperty(exports, '__esModule', { value: true });
-
+    "use strict";
+    Object.defineProperty(exports, "__esModule", { value: true });
+    // src/index.js
     function compute(arg) {
-      return eval(arg);
+    	return eval(arg);
     }
-
-    exports["default"] = compute;
+    Object.defineProperty(exports, "default", {
+    	enumerable: true,
+    	get: function() {
+    		return compute;
+    	}
+    });
 
     ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ dist/pkg.cjs.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
     'use strict';
@@ -882,21 +860,38 @@ test("builds umd with a dependency containing top-level this in ESM", async () =
 
   expect(await getDist(dir)).toMatchInlineSnapshot(`
     ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ dist/pkg.cjs.dev.js, dist/pkg.cjs.prod.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
-    'use strict';
-
-    Object.defineProperty(exports, '__esModule', { value: true });
-
-    var withTopLevelThisInEsm = require('with-top-level-this-in-esm');
-
-    function _interopDefault (e) { return e && e.__esModule ? e : { 'default': e }; }
-
-    var withTopLevelThisInEsm__default = /*#__PURE__*/_interopDefault(withTopLevelThisInEsm);
-
-
-
-    Object.defineProperty(exports, 'default', {
+    "use strict";
+    Object.defineProperty(exports, "__esModule", { value: true });
+    // \\0rolldown/runtime.js
+    var __create = Object.create;
+    var __defProp = Object.defineProperty;
+    var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
+    var __getOwnPropNames = Object.getOwnPropertyNames;
+    var __getProtoOf = Object.getPrototypeOf;
+    var __hasOwnProp = Object.prototype.hasOwnProperty;
+    var __copyProps = (to, from, except, desc) => {
+    	if (from && typeof from === "object" || typeof from === "function") {
+    		for (let key of __getOwnPropNames(from)) if (!__hasOwnProp.call(to, key) && key !== except) {
+    			desc = __getOwnPropDesc(from, key);
+    			__defProp(to, key, {
+    				get: desc && desc.get && !desc.configurable ? desc.get : () => from[key],
+    				enumerable: !desc || desc.enumerable
+    			});
+    		}
+    	}
+    	return to;
+    };
+    var __toESM = (mod, isNodeMode, target) => (target = mod != null ? __create(__getProtoOf(mod)) : {}, __copyProps(isNodeMode || !mod || !mod.__esModule || !__hasOwnProp.call(mod, "default") ? __defProp(target, "default", {
+    	value: mod,
+    	enumerable: true
+    }) : target, mod));
+    let with_top_level_this_in_esm = require("with-top-level-this-in-esm");
+    with_top_level_this_in_esm = __toESM(with_top_level_this_in_esm);
+    Object.defineProperty(exports, "default", {
     	enumerable: true,
-    	get: function () { return withTopLevelThisInEsm__default["default"]; }
+    	get: function() {
+    		return with_top_level_this_in_esm.default;
+    	}
     });
 
     ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ dist/pkg.cjs.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
@@ -909,11 +904,10 @@ test("builds umd with a dependency containing top-level this in ESM", async () =
     }
 
     ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ dist/pkg.umd.min.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
-    !function(e,t){"object"==typeof exports&&"undefined"!=typeof module?module.exports=t():"function"==typeof define&&define.amd?define(t):(e="undefined"!=typeof globalThis?globalThis:e||self).pkg=t()}(this,(function(){"use strict";var e=function(){return e=Object.assign||function(e){for(var t,n=1,o=arguments.length;n<o;n++)for(var r in t=arguments[n])Object.prototype.hasOwnProperty.call(t,r)&&(e[r]=t[r]);return e},e.apply(this,arguments)};return e({},{bar:42})}));
+    "use strict";(function(e,t){typeof exports==\`object\`&&typeof module<\`u\`?module.exports=t():typeof define==\`function\`&&define.amd?define([],t):(e=typeof globalThis<\`u\`?globalThis:e||self,e.pkg=t())})(this,function(){var e=function(){return(e=Object.assign||function(e){for(var t,n=1,r=arguments.length;n<r;n++)for(var i in t=arguments[n])Object.prototype.hasOwnProperty.call(t,i)&&(e[i]=t[i]);return e}).apply(this,arguments)};return e({},{bar:42})});
     //# sourceMappingURL=pkg.umd.min.js.map
-
     ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ dist/pkg.umd.min.js.map ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
-    {"version":3,"file":"pkg.umd.min.js","sources":["../node_modules/with-top-level-this-in-esm/index.js"],"sourcesContent":["// output transpiled by TS with inlined tslib helper\\nvar __assign =\\n  (this && this.__assign) ||\\n  function () {\\n    __assign =\\n      Object.assign ||\\n      function (t) {\\n        for (var s, i = 1, n = arguments.length; i < n; i++) {\\n          s = arguments[i];\\n          for (var p in s)\\n            if (Object.prototype.hasOwnProperty.call(s, p)) t[p] = s[p];\\n        }\\n        return t;\\n      };\\n    return __assign.apply(this, arguments);\\n  };\\nvar foo = { bar: 42 };\\nexport default __assign({}, foo);"],"names":["__assign","Object","assign","t","s","i","n","arguments","length","p","prototype","hasOwnProperty","call","apply","this","bar"],"mappings":"oOACA,IAAIA,EAEF,WAWE,OAVAA,EACEC,OAAOC,QACP,SAAUC,GACR,IAAK,IAAIC,EAAGC,EAAI,EAAGC,EAAIC,UAAUC,OAAQH,EAAIC,EAAGD,IAE9C,IAAK,IAAII,KADTL,EAAIG,UAAUF,GAERJ,OAAOS,UAAUC,eAAeC,KAAKR,EAAGK,KAAIN,EAAEM,GAAKL,EAAEK,IAE7D,OAAON,CACf,EACWH,EAASa,MAAMC,KAAMP,UAChC,SAEeP,EAAS,CAAE,EADhB,CAAEe,IAAK"}
+    {"version":3,"file":"pkg.umd.min.js","names":["__assign","t","s","i","n","p"],"sources":["../node_modules/with-top-level-this-in-esm/index.js"],"sourcesContent":["// output transpiled by TS with inlined tslib helper\\nvar __assign =\\n  (this && this.__assign) ||\\n  function () {\\n    __assign =\\n      Object.assign ||\\n      function (t) {\\n        for (var s, i = 1, n = arguments.length; i < n; i++) {\\n          s = arguments[i];\\n          for (var p in s)\\n            if (Object.prototype.hasOwnProperty.call(s, p)) t[p] = s[p];\\n        }\\n        return t;\\n      };\\n    return __assign.apply(this, arguments);\\n  };\\nvar foo = { bar: 42 };\\nexport default __assign({}, foo);"],"ignoreList":[0],"mappings":"A,uNACA,IAAIA,EAEF,UAAY,CAWV,OAVAA,EACE,OAAO,QACP,SAAUC,EAAG,CACX,IAAK,IAAIC,EAAGC,EAAI,EAAGC,EAAI,UAAU,OAAQD,EAAIC,EAAGD,IAE9C,IAAK,IAAIE,IADTH,GAAI,UAAUC,GAER,OAAO,UAAU,eAAe,KAAKD,EAAGG,CAAC,IAAGJ,EAAEI,GAAKH,EAAEG,IAE7D,OAAOJ,CACT,EAAA,CACc,MAAM,KAAM,SAAS,CACvC,E,OAEaD,EAAS,CAAC,EAAG,CADhB,IAAK,EACW,C"}
   `);
 });
 
@@ -929,10 +923,10 @@ test("fails for source files containing top-level this", async () => {
     await build(dir);
   } catch (err) {
     expect(err.message).toMatchInlineSnapshot(`
-      "🎁 pkg "src/index.js" used \`this\` keyword at the top level of an ES module. You can read more about this at https://rollupjs.org/guide/en/#error-this-is-undefined and fix this issue that has happened here:
+      "🎁 pkg "src/index.js" used \`this\` keyword at the top level of an ES module. Fix this issue that has happened here:
       🎁 pkg
-      🎁 pkg 1: export default this;
-      🎁 pkg                   ^
+      🎁 pkg > 1 | export default this;
+      🎁 pkg     |                ^
       🎁 pkg"
     `);
     return;
@@ -965,12 +959,10 @@ test(".d.ts", async () => {
     //# sourceMappingURL=data:application/json;charset=utf-8;base64,eyJ2ZXJzaW9uIjozLCJmaWxlIjoicGtnLmNqcy5kLnRzIiwic291cmNlUm9vdCI6IiIsInNvdXJjZXMiOlsiLi9kZWNsYXJhdGlvbnMvc3JjL2luZGV4LmQudHMiXSwibmFtZXMiOltdLCJtYXBwaW5ncyI6IkFBQUEifQ==
 
     ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ dist/pkg.cjs.dev.js, dist/pkg.cjs.prod.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
-    'use strict';
-
-    Object.defineProperty(exports, '__esModule', { value: true });
-
+    "use strict";
+    Object.defineProperty(exports, "__esModule", { value: true });
+    // src/index.js
     const x = "hello";
-
     exports.x = x;
 
     ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ dist/pkg.cjs.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
@@ -983,8 +975,8 @@ test(".d.ts", async () => {
     }
 
     ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ dist/pkg.esm.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
+    // src/index.js
     const x = "hello";
-
     export { x };
 
   `);
@@ -1009,6 +1001,13 @@ test("simple use client", async () => {
   await build(dir);
   expect(await getFiles(dir, ["dist/**"], stripHashes("client")))
     .toMatchInlineSnapshot(`
+    ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ dist/client-this-is-not-the-real-hash-1c898ec32fa3518286bdf8b01d526c54.esm.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
+    "use client";
+    // src/client.js
+    const A = "something";
+    console.log("client");
+    export { A };
+
     ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ dist/client-this-is-not-the-real-hash-309cc5e233da5126cc473e58b428ae77.cjs.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
     'use strict';
 
@@ -1018,36 +1017,23 @@ test("simple use client", async () => {
       module.exports = require("./client-some-hash.cjs.dev.js");
     }
 
-    ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ dist/client-this-is-not-the-real-hash-a11d1f492d9543facacf36a90317cec3.cjs.dev.js, dist/client-this-is-not-the-real-hash-a11d1f492d9543facacf36a90317cec3.cjs.prod.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
-    'use client';
-    'use strict';
-
-    Object.defineProperty(exports, '__esModule', { value: true });
-
+    ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ dist/client-this-is-not-the-real-hash-912f4459bb98f93f52f2c62e9d17df64.cjs.dev.js, dist/client-this-is-not-the-real-hash-912f4459bb98f93f52f2c62e9d17df64.cjs.prod.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
+    "use client";
+    Object.defineProperty(exports, "__esModule", { value: true });
+    // src/client.js
     const A = "something";
     console.log("client");
-
     exports.A = A;
 
-    ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ dist/client-this-is-not-the-real-hash-fd8b1fd76b9a9f92e7a34756ea9de1bb.esm.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
-    'use client';
-    const A = "something";
-    console.log("client");
-
-    export { A };
-
     ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ dist/pkg.cjs.dev.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
-    'use strict';
-
-    Object.defineProperty(exports, '__esModule', { value: true });
-
-    var client = require('./client-some-hash.cjs.dev.js');
-
-
-
-    Object.defineProperty(exports, 'A', {
+    "use strict";
+    Object.defineProperty(exports, "__esModule", { value: true });
+    let __USE_CLIENT_IMPORT__883457da__USE_CLIENT_IMPORT___client = require("./client-some-hash.cjs.dev.js");
+    Object.defineProperty(exports, "A", {
     	enumerable: true,
-    	get: function () { return client.A; }
+    	get: function() {
+    		return __USE_CLIENT_IMPORT__883457da__USE_CLIENT_IMPORT___client.A;
+    	}
     });
 
     ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ dist/pkg.cjs.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
@@ -1060,21 +1046,18 @@ test("simple use client", async () => {
     }
 
     ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ dist/pkg.cjs.prod.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
-    'use strict';
-
-    Object.defineProperty(exports, '__esModule', { value: true });
-
-    var client = require('./client-some-hash.cjs.prod.js');
-
-
-
-    Object.defineProperty(exports, 'A', {
+    "use strict";
+    Object.defineProperty(exports, "__esModule", { value: true });
+    let __USE_CLIENT_IMPORT__883457da__USE_CLIENT_IMPORT___client = require("./client-some-hash.cjs.prod.js");
+    Object.defineProperty(exports, "A", {
     	enumerable: true,
-    	get: function () { return client.A; }
+    	get: function() {
+    		return __USE_CLIENT_IMPORT__883457da__USE_CLIENT_IMPORT___client.A;
+    	}
     });
 
     ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ dist/pkg.esm.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
-    export { A } from './client-some-hash.esm.js';
+    export { A } from "./client-some-hash.esm.js";
 
   `);
 });
@@ -1111,6 +1094,13 @@ test("use client", async () => {
   await build(dir);
   expect(await getFiles(dir, ["dist/**"], stripHashes("client", "d")))
     .toMatchInlineSnapshot(`
+    ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ dist/client-this-is-not-the-real-hash-223730c0e1ce2959f3e1ca6648a60aa4.cjs.dev.js, dist/client-this-is-not-the-real-hash-223730c0e1ce2959f3e1ca6648a60aa4.cjs.prod.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
+    "use client";
+    Object.defineProperty(exports, "__esModule", { value: true });
+    // src/client.js
+    const A = "something";
+    exports.A = A;
+
     ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ dist/client-this-is-not-the-real-hash-309cc5e233da5126cc473e58b428ae77.cjs.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
     'use strict';
 
@@ -1120,36 +1110,23 @@ test("use client", async () => {
       module.exports = require("./client-some-hash.cjs.dev.js");
     }
 
-    ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ dist/client-this-is-not-the-real-hash-58cd7e7ea387bdad7ade6e69ad459a33.cjs.dev.js, dist/client-this-is-not-the-real-hash-58cd7e7ea387bdad7ade6e69ad459a33.cjs.prod.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
-    'use client';
-    'use strict';
-
-    Object.defineProperty(exports, '__esModule', { value: true });
-
+    ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ dist/client-this-is-not-the-real-hash-4f68b9ba768e42d442f2590d9aef2726.esm.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
+    "use client";
+    // src/client.js
     const A = "something";
-
-    exports.A = A;
-
-    ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ dist/client-this-is-not-the-real-hash-b139dd137c1582a38e35a32f7605ab74.esm.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
-    'use client';
-    const A = "something";
-
     export { A };
 
-    ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ dist/d-this-is-not-the-real-hash-24ae31ff9082854e1c87c472a0860694.cjs.dev.js, dist/d-this-is-not-the-real-hash-24ae31ff9082854e1c87c472a0860694.cjs.prod.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
-    'use client';
-    'use strict';
-
-    Object.defineProperty(exports, '__esModule', { value: true });
-
+    ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ dist/d-this-is-not-the-real-hash-276fffb118c51266ce12cf1e9d20f2d7.cjs.dev.js, dist/d-this-is-not-the-real-hash-276fffb118c51266ce12cf1e9d20f2d7.cjs.prod.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
+    "use client";
+    Object.defineProperty(exports, "__esModule", { value: true });
+    // src/d.js
     const D = "d";
-
     exports.D = D;
 
-    ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ dist/d-this-is-not-the-real-hash-edd08facffb57479ea67330357004b7f.esm.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
-    'use client';
+    ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ dist/d-this-is-not-the-real-hash-a460f2ab5382ee37026b805be6840136.esm.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
+    "use client";
+    // src/d.js
     const D = "d";
-
     export { D };
 
     ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ dist/d-this-is-not-the-real-hash-fe4bc2a46f636c80b94c4fc4d054f67e.cjs.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
@@ -1162,22 +1139,21 @@ test("use client", async () => {
     }
 
     ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ dist/pkg.cjs.dev.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
-    'use strict';
-
-    Object.defineProperty(exports, '__esModule', { value: true });
-
-    var client = require('./client-some-hash.cjs.dev.js');
-    var d = require('./d-some-hash.cjs.dev.js');
-
+    "use strict";
+    Object.defineProperty(exports, "__esModule", { value: true });
+    let __USE_CLIENT_IMPORT__883457da__USE_CLIENT_IMPORT___client = require("./client-some-hash.cjs.dev.js");
+    let __USE_CLIENT_IMPORT__1a1662e0__USE_CLIENT_IMPORT___d = require("./d-some-hash.cjs.dev.js");
+    // src/c.js
     function C() {
-      return d.D;
+    	return __USE_CLIENT_IMPORT__1a1662e0__USE_CLIENT_IMPORT___d.D;
     }
-
+    // src/b.js
     const B = "b";
-
-    Object.defineProperty(exports, 'A', {
-      enumerable: true,
-      get: function () { return client.A; }
+    Object.defineProperty(exports, "A", {
+    	enumerable: true,
+    	get: function() {
+    		return __USE_CLIENT_IMPORT__883457da__USE_CLIENT_IMPORT___client.A;
+    	}
     });
     exports.B = B;
     exports.C = C;
@@ -1192,37 +1168,35 @@ test("use client", async () => {
     }
 
     ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ dist/pkg.cjs.prod.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
-    'use strict';
-
-    Object.defineProperty(exports, '__esModule', { value: true });
-
-    var client = require('./client-some-hash.cjs.prod.js');
-    var d = require('./d-some-hash.cjs.prod.js');
-
+    "use strict";
+    Object.defineProperty(exports, "__esModule", { value: true });
+    let __USE_CLIENT_IMPORT__883457da__USE_CLIENT_IMPORT___client = require("./client-some-hash.cjs.prod.js");
+    let __USE_CLIENT_IMPORT__1a1662e0__USE_CLIENT_IMPORT___d = require("./d-some-hash.cjs.prod.js");
+    // src/c.js
     function C() {
-      return d.D;
+    	return __USE_CLIENT_IMPORT__1a1662e0__USE_CLIENT_IMPORT___d.D;
     }
-
+    // src/b.js
     const B = "b";
-
-    Object.defineProperty(exports, 'A', {
-      enumerable: true,
-      get: function () { return client.A; }
+    Object.defineProperty(exports, "A", {
+    	enumerable: true,
+    	get: function() {
+    		return __USE_CLIENT_IMPORT__883457da__USE_CLIENT_IMPORT___client.A;
+    	}
     });
     exports.B = B;
     exports.C = C;
 
     ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ dist/pkg.esm.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
-    export { A } from './client-some-hash.esm.js';
-    import { D } from './d-some-hash.esm.js';
-
+    import { A } from "./client-some-hash.esm.js";
+    import { D } from "./d-some-hash.esm.js";
+    // src/c.js
     function C() {
-      return D;
+    	return D;
     }
-
+    // src/b.js
     const B = "b";
-
-    export { B, C };
+    export { A, B, C };
 
   `);
 });
@@ -1242,13 +1216,11 @@ test("use client as entrypoint", async () => {
   await build(dir);
   expect(await getFiles(dir, ["dist/**"])).toMatchInlineSnapshot(`
     ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ dist/pkg.cjs.dev.js, dist/pkg.cjs.prod.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
-    'use client';
-    'use strict';
-
-    Object.defineProperty(exports, '__esModule', { value: true });
-
+    "use client";
+    "use strict";
+    Object.defineProperty(exports, "__esModule", { value: true });
+    // src/index.js
     const a = true;
-
     exports.a = a;
 
     ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ dist/pkg.cjs.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
@@ -1261,9 +1233,9 @@ test("use client as entrypoint", async () => {
     }
 
     ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ dist/pkg.esm.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
-    'use client';
+    "use client";
+    // src/index.js
     const a = true;
-
     export { a };
 
   `);
@@ -1296,20 +1268,17 @@ test("use client with typescript", async () => {
       module.exports = require("./a-some-hash.cjs.dev.js");
     }
 
-    ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ dist/a-this-is-not-the-real-hash-d912e49410d7ef28505c151217271ac8.esm.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
-    'use client';
+    ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ dist/a-this-is-not-the-real-hash-a1cc737aeda4a268c8f842dfd3490326.esm.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
+    "use client";
+    // src/a.ts
     const A = 1;
-
     export { A };
 
-    ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ dist/a-this-is-not-the-real-hash-f67b4ee51aa01653fbab25fa1bdfb30e.cjs.dev.js, dist/a-this-is-not-the-real-hash-f67b4ee51aa01653fbab25fa1bdfb30e.cjs.prod.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
-    'use client';
-    'use strict';
-
-    Object.defineProperty(exports, '__esModule', { value: true });
-
+    ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ dist/a-this-is-not-the-real-hash-d307489e610eda7142b8ecb9c3c3e4eb.cjs.dev.js, dist/a-this-is-not-the-real-hash-d307489e610eda7142b8ecb9c3c3e4eb.cjs.prod.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
+    "use client";
+    Object.defineProperty(exports, "__esModule", { value: true });
+    // src/a.ts
     const A = 1;
-
     exports.A = A;
 
     ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ dist/declarations/src/a.d.ts ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
@@ -1327,17 +1296,16 @@ test("use client with typescript", async () => {
     //# sourceMappingURL=data:application/json;charset=utf-8;base64,eyJ2ZXJzaW9uIjozLCJmaWxlIjoidHlwZXNjcmlwdC5janMuZC50cyIsInNvdXJjZVJvb3QiOiIiLCJzb3VyY2VzIjpbIi4vZGVjbGFyYXRpb25zL3NyYy9pbmRleC5kLnRzIl0sIm5hbWVzIjpbXSwibWFwcGluZ3MiOiJBQUFBIn0=
 
     ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ dist/typescript.cjs.dev.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
-    'use strict';
-
-    Object.defineProperty(exports, '__esModule', { value: true });
-
-    var a = require('./a-some-hash.cjs.dev.js');
-
+    "use strict";
+    Object.defineProperty(exports, "__esModule", { value: true });
+    let __USE_CLIENT_IMPORT__985ec87c__USE_CLIENT_IMPORT___a = require("./a-some-hash.cjs.dev.js");
+    // src/b.ts
     const B = 2;
-
-    Object.defineProperty(exports, 'A', {
+    Object.defineProperty(exports, "A", {
     	enumerable: true,
-    	get: function () { return a.A; }
+    	get: function() {
+    		return __USE_CLIENT_IMPORT__985ec87c__USE_CLIENT_IMPORT___a.A;
+    	}
     });
     exports.B = B;
 
@@ -1351,26 +1319,24 @@ test("use client with typescript", async () => {
     }
 
     ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ dist/typescript.cjs.prod.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
-    'use strict';
-
-    Object.defineProperty(exports, '__esModule', { value: true });
-
-    var a = require('./a-some-hash.cjs.prod.js');
-
+    "use strict";
+    Object.defineProperty(exports, "__esModule", { value: true });
+    let __USE_CLIENT_IMPORT__985ec87c__USE_CLIENT_IMPORT___a = require("./a-some-hash.cjs.prod.js");
+    // src/b.ts
     const B = 2;
-
-    Object.defineProperty(exports, 'A', {
+    Object.defineProperty(exports, "A", {
     	enumerable: true,
-    	get: function () { return a.A; }
+    	get: function() {
+    		return __USE_CLIENT_IMPORT__985ec87c__USE_CLIENT_IMPORT___a.A;
+    	}
     });
     exports.B = B;
 
     ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ dist/typescript.esm.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
-    export { A } from './a-some-hash.esm.js';
-
+    import { A } from "./a-some-hash.esm.js";
+    // src/b.ts
     const B = 2;
-
-    export { B };
+    export { A, B };
 
   `);
 });
@@ -1385,6 +1351,7 @@ test("use client as entrypoint with typescript", async () => {
         typescript: "^3.4.5",
       },
       preconstruct: {
+        transpiler: "babel",
         entrypoints: ["index.ts", "another.ts"],
       },
     }),
@@ -1423,12 +1390,11 @@ test("use client as entrypoint with typescript", async () => {
     //# sourceMappingURL=data:application/json;charset=utf-8;base64,eyJ2ZXJzaW9uIjozLCJmaWxlIjoidHlwZXNjcmlwdC1hbm90aGVyLmNqcy5kLnRzIiwic291cmNlUm9vdCI6IiIsInNvdXJjZXMiOlsiLi4vLi4vZGlzdC9kZWNsYXJhdGlvbnMvc3JjL2Fub3RoZXIuZC50cyJdLCJuYW1lcyI6W10sIm1hcHBpbmdzIjoiQUFBQSJ9
 
     ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ another/dist/typescript-another.esm.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
-    import { A } from '../../dist/typescript.esm.js';
-
+    import { A } from "../../dist/typescript.esm.js";
+    // src/another.ts
     function something() {
-      console.log(A);
+    	console.log(A);
     }
-
     export { something };
 
     ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ dist/declarations/src/another.d.ts ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
@@ -1442,9 +1408,9 @@ test("use client as entrypoint with typescript", async () => {
     //# sourceMappingURL=data:application/json;charset=utf-8;base64,eyJ2ZXJzaW9uIjozLCJmaWxlIjoidHlwZXNjcmlwdC5janMuZC50cyIsInNvdXJjZVJvb3QiOiIiLCJzb3VyY2VzIjpbIi4vZGVjbGFyYXRpb25zL3NyYy9pbmRleC5kLnRzIl0sIm5hbWVzIjpbXSwibWFwcGluZ3MiOiJBQUFBIn0=
 
     ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ dist/typescript.esm.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
-    'use client';
+    "use client";
+    // src/index.ts
     const A = 1;
-
     export { A };
 
   `);
@@ -1473,38 +1439,33 @@ test("no hoisting client only imports", async () => {
   await build(dir);
   expect(await getFiles(dir, ["dist/**.esm.js"], stripHashes("client")))
     .toMatchInlineSnapshot(`
-    ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ dist/client-this-is-not-the-real-hash-2d9a93e2d378420c96993764a8d2b439.esm.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
-    'use client';
-    import 'client-only';
-
+    ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ dist/client-this-is-not-the-real-hash-563fe582f0544e8a8e839401ace73a09.esm.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
+    "use client";
+    import "client-only";
+    // src/client.js
     const a = 1;
     const b = 1;
-
     export { a, b };
 
     ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ dist/pkg.esm.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
-    import * as client$1 from './client-some-hash.esm.js';
-
-    function _mergeNamespaces(n, m) {
-    	m.forEach(function (e) {
-    		e && typeof e !== 'string' && !Array.isArray(e) && Object.keys(e).forEach(function (k) {
-    			if (k !== 'default' && !(k in n)) {
-    				var d = Object.getOwnPropertyDescriptor(e, k);
-    				Object.defineProperty(n, k, d.get ? d : {
-    					enumerable: true,
-    					get: function () { return e[k]; }
-    				});
-    			}
-    		});
+    import { a, b } from "./client-some-hash.esm.js";
+    // \\0rolldown/runtime.js
+    var __defProp = Object.defineProperty;
+    var __exportAll = (all, flags) => {
+    	let target = Object.setPrototypeOf({}, null);
+    	for (var name in all) __defProp(target, name, {
+    		get: all[name],
+    		enumerable: true
     	});
-    	return Object.freeze(n);
-    }
-
-    var client = /*#__PURE__*/_mergeNamespaces({
-    	__proto__: null
-    }, [client$1]);
-
-    export { client as x };
+    	if (!(flags & 1)) __defProp(target, Symbol.toStringTag, { value: "Module" });
+    	return flags & 2 ? target : Object.preventExtensions(target);
+    };
+    // \\0boundary:src/client.js
+    var client_exports = /* @__PURE__ */ __exportAll({
+    	a: () => a,
+    	b: () => b
+    });
+    export { client_exports as x };
 
   `);
 });
@@ -1550,29 +1511,27 @@ test("cycle with use client", async () => {
   expect(await getFiles(dir, ["dist/**.esm.js"], stripHashes("ui")))
     .toMatchInlineSnapshot(`
     ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ dist/pkg.esm.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
-    import { client } from './ui-some-hash.esm.js';
-
+    import { client } from "./ui-some-hash.esm.js";
+    // src/other.js
     function another() {
-      return c;
+    	return c;
     }
-
+    // src/index.js
     async function thing() {
-      return a;
+    	return a;
     }
     function other() {
-      console.log(another, client);
+    	console.log(another, client);
     }
-
     export { other, thing };
 
-    ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ dist/ui-this-is-not-the-real-hash-bed1afce5b6c65dfe85deec7c0ef27d1.esm.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
-    'use client';
-    import 'client-only';
-
+    ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ dist/ui-this-is-not-the-real-hash-ea623b779429b7b70ff3544a90acaab6.esm.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
+    "use client";
+    import "client-only";
+    // src/ui.js
     function client() {
-      console.log("a");
+    	console.log("a");
     }
-
     export { client };
 
   `);
@@ -1604,36 +1563,27 @@ test("import use client self", async () => {
   expect(await getFiles(dir, ["dist/**.esm.js"], stripHashes("ui")))
     .toMatchInlineSnapshot(`
     ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ dist/pkg.esm.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
-    export { client } from './ui-some-hash.esm.js';
+    export { client } from "./ui-some-hash.esm.js";
 
-    ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ dist/ui-this-is-not-the-real-hash-82b5377830ffd545c19e687af30e4618.esm.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
-    'use client';
-    import 'client-only';
-    import * as ui from './ui-some-hash.esm.js';
-
-    function _mergeNamespaces(n, m) {
-      m.forEach(function (e) {
-        e && typeof e !== 'string' && !Array.isArray(e) && Object.keys(e).forEach(function (k) {
-          if (k !== 'default' && !(k in n)) {
-            var d = Object.getOwnPropertyDescriptor(e, k);
-            Object.defineProperty(n, k, d.get ? d : {
-              enumerable: true,
-              get: function () { return e[k]; }
-            });
-          }
-        });
-      });
-      return Object.freeze(n);
-    }
-
-    var self = /*#__PURE__*/_mergeNamespaces({
-      __proto__: null
-    }, [ui]);
-
+    ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ dist/ui-this-is-not-the-real-hash-7d9199bce75e115fe3023c27c94009e9.esm.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
+    "use client";
+    import "client-only";
+    // \\0rolldown/runtime.js
+    var __defProp = Object.defineProperty;
+    var __exportAll = (all, flags) => {
+    	let target = Object.setPrototypeOf({}, null);
+    	for (var name in all) __defProp(target, name, {
+    		get: all[name],
+    		enumerable: true
+    	});
+    	if (!(flags & 1)) __defProp(target, Symbol.toStringTag, { value: "Module" });
+    	return flags & 2 ? target : Object.preventExtensions(target);
+    };
+    // src/ui.js
+    var ui_exports = /* @__PURE__ */ __exportAll({ client: () => client });
     function client() {
-      console.log("a", self);
+    	console.log("a", ui_exports);
     }
-
     export { client };
 
   `);
@@ -1661,33 +1611,24 @@ test("import use client self as entrypoint", async () => {
   await build(dir);
   expect(await getFiles(dir, ["dist/**.esm.js"])).toMatchInlineSnapshot(`
     ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ dist/pkg.esm.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
-    'use client';
-    import 'client-only';
-    import * as index from './pkg.esm.js';
-
-    function _mergeNamespaces(n, m) {
-      m.forEach(function (e) {
-        e && typeof e !== 'string' && !Array.isArray(e) && Object.keys(e).forEach(function (k) {
-          if (k !== 'default' && !(k in n)) {
-            var d = Object.getOwnPropertyDescriptor(e, k);
-            Object.defineProperty(n, k, d.get ? d : {
-              enumerable: true,
-              get: function () { return e[k]; }
-            });
-          }
-        });
-      });
-      return Object.freeze(n);
-    }
-
-    var self = /*#__PURE__*/_mergeNamespaces({
-      __proto__: null
-    }, [index]);
-
+    "use client";
+    import "client-only";
+    // \\0rolldown/runtime.js
+    var __defProp = Object.defineProperty;
+    var __exportAll = (all, flags) => {
+    	let target = Object.setPrototypeOf({}, null);
+    	for (var name in all) __defProp(target, name, {
+    		get: all[name],
+    		enumerable: true
+    	});
+    	if (!(flags & 1)) __defProp(target, Symbol.toStringTag, { value: "Module" });
+    	return flags & 2 ? target : Object.preventExtensions(target);
+    };
+    // src/index.js
+    var src_exports = /* @__PURE__ */ __exportAll({ client: () => client });
     function client() {
-      console.log("a", self);
+    	console.log("a", src_exports);
     }
-
     export { client };
 
   `);
@@ -1722,40 +1663,32 @@ test("simple use client with comment above directive", async () => {
       module.exports = require("./client-some-hash.cjs.dev.js");
     }
 
-    ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ dist/client-this-is-not-the-real-hash-d42256f03593be08d8620d4b6456d377.esm.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
-    'use client';
+    ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ dist/client-this-is-not-the-real-hash-5724433c64e6071ee23f7ac185c11ff3.esm.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
+    "use client";
+    // src/client.js
     /** blah */
-
     const A = "something";
     console.log("client");
-
     export { A };
 
-    ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ dist/client-this-is-not-the-real-hash-ef1aedc2ed504d143f108943a7d13c16.cjs.dev.js, dist/client-this-is-not-the-real-hash-ef1aedc2ed504d143f108943a7d13c16.cjs.prod.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
-    'use client';
-    'use strict';
-
-    Object.defineProperty(exports, '__esModule', { value: true });
-
+    ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ dist/client-this-is-not-the-real-hash-7e927d7f56f52d4a07b097ca295640cb.cjs.dev.js, dist/client-this-is-not-the-real-hash-7e927d7f56f52d4a07b097ca295640cb.cjs.prod.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
+    "use client";
+    Object.defineProperty(exports, "__esModule", { value: true });
+    // src/client.js
     /** blah */
-
     const A = "something";
     console.log("client");
-
     exports.A = A;
 
     ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ dist/pkg.cjs.dev.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
-    'use strict';
-
-    Object.defineProperty(exports, '__esModule', { value: true });
-
-    var client = require('./client-some-hash.cjs.dev.js');
-
-
-
-    Object.defineProperty(exports, 'A', {
+    "use strict";
+    Object.defineProperty(exports, "__esModule", { value: true });
+    let __USE_CLIENT_IMPORT__883457da__USE_CLIENT_IMPORT___client = require("./client-some-hash.cjs.dev.js");
+    Object.defineProperty(exports, "A", {
     	enumerable: true,
-    	get: function () { return client.A; }
+    	get: function() {
+    		return __USE_CLIENT_IMPORT__883457da__USE_CLIENT_IMPORT___client.A;
+    	}
     });
 
     ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ dist/pkg.cjs.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
@@ -1768,21 +1701,18 @@ test("simple use client with comment above directive", async () => {
     }
 
     ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ dist/pkg.cjs.prod.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
-    'use strict';
-
-    Object.defineProperty(exports, '__esModule', { value: true });
-
-    var client = require('./client-some-hash.cjs.prod.js');
-
-
-
-    Object.defineProperty(exports, 'A', {
+    "use strict";
+    Object.defineProperty(exports, "__esModule", { value: true });
+    let __USE_CLIENT_IMPORT__883457da__USE_CLIENT_IMPORT___client = require("./client-some-hash.cjs.prod.js");
+    Object.defineProperty(exports, "A", {
     	enumerable: true,
-    	get: function () { return client.A; }
+    	get: function() {
+    		return __USE_CLIENT_IMPORT__883457da__USE_CLIENT_IMPORT___client.A;
+    	}
     });
 
     ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ dist/pkg.esm.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
-    export { A } from './client-some-hash.esm.js';
+    export { A } from "./client-some-hash.esm.js";
 
   `);
 });
@@ -1806,17 +1736,14 @@ test("use server", async () => {
   expect(await getFiles(dir, ["dist/**"], stripHashes("server")))
     .toMatchInlineSnapshot(`
     ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ dist/pkg.cjs.dev.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
-    'use strict';
-
-    Object.defineProperty(exports, '__esModule', { value: true });
-
-    var server = require('./server-some-hash.cjs.dev.js');
-
-
-
-    Object.defineProperty(exports, 'doSomething', {
+    "use strict";
+    Object.defineProperty(exports, "__esModule", { value: true });
+    let __USE_CLIENT_IMPORT__5f11ad13__USE_CLIENT_IMPORT___server = require("./server-some-hash.cjs.dev.js");
+    Object.defineProperty(exports, "doSomething", {
     	enumerable: true,
-    	get: function () { return server.doSomething; }
+    	get: function() {
+    		return __USE_CLIENT_IMPORT__5f11ad13__USE_CLIENT_IMPORT___server.doSomething;
+    	}
     });
 
     ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ dist/pkg.cjs.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
@@ -1829,26 +1756,30 @@ test("use server", async () => {
     }
 
     ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ dist/pkg.cjs.prod.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
-    'use strict';
-
-    Object.defineProperty(exports, '__esModule', { value: true });
-
-    var server = require('./server-some-hash.cjs.prod.js');
-
-
-
-    Object.defineProperty(exports, 'doSomething', {
+    "use strict";
+    Object.defineProperty(exports, "__esModule", { value: true });
+    let __USE_CLIENT_IMPORT__5f11ad13__USE_CLIENT_IMPORT___server = require("./server-some-hash.cjs.prod.js");
+    Object.defineProperty(exports, "doSomething", {
     	enumerable: true,
-    	get: function () { return server.doSomething; }
+    	get: function() {
+    		return __USE_CLIENT_IMPORT__5f11ad13__USE_CLIENT_IMPORT___server.doSomething;
+    	}
     });
 
     ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ dist/pkg.esm.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
-    export { doSomething } from './server-some-hash.esm.js';
+    export { doSomething } from "./server-some-hash.esm.js";
 
-    ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ dist/server-this-is-not-the-real-hash-288a9f5076a34272a0270a4055aa266d.esm.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
-    'use server';
+    ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ dist/server-this-is-not-the-real-hash-1b98c8c66bf78e18558709bddb49f6ef.cjs.dev.js, dist/server-this-is-not-the-real-hash-1b98c8c66bf78e18558709bddb49f6ef.cjs.prod.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
+    "use server";
+    Object.defineProperty(exports, "__esModule", { value: true });
+    // src/server.js
     function doSomething() {}
+    exports.doSomething = doSomething;
 
+    ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ dist/server-this-is-not-the-real-hash-34e324ce28e64264c91eb4dde5fcf0c3.esm.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
+    "use server";
+    // src/server.js
+    function doSomething() {}
     export { doSomething };
 
     ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ dist/server-this-is-not-the-real-hash-4c6b8ec0a8b072aff1b26a3ac24de144.cjs.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
@@ -1859,16 +1790,6 @@ test("use server", async () => {
     } else {
       module.exports = require("./server-some-hash.cjs.dev.js");
     }
-
-    ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ dist/server-this-is-not-the-real-hash-f9ea3f80de7afbb1e4ac2175565ef521.cjs.dev.js, dist/server-this-is-not-the-real-hash-f9ea3f80de7afbb1e4ac2175565ef521.cjs.prod.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
-    'use server';
-    'use strict';
-
-    Object.defineProperty(exports, '__esModule', { value: true });
-
-    function doSomething() {}
-
-    exports.doSomething = doSomething;
 
   `);
 });

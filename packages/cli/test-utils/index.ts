@@ -367,8 +367,9 @@ export const typescriptFixture = {
     module: "dist/typescript.esm.js",
     dependencies: {
       "@types/node": "^12.7.1",
-      typescript: "^3.4.5",
+      typescript: "^7.1.0",
     },
+    preconstruct: { transpiler: "babel" },
   }),
   "tsconfig.json": `{
     "compilerOptions": {

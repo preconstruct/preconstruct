@@ -1,6 +1,6 @@
 import { Package } from "../package";
 import { FatalError } from "../errors";
-import { Plugin } from "rollup";
+import type { Plugin } from "rolldown";
 import normalizePath from "normalize-path";
 import path from "path";
 

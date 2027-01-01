@@ -1,5 +1,5 @@
 import path from "path";
-import { Plugin } from "rollup";
+import type { Plugin } from "rolldown";
 import { getDevPath, getProdPath } from "../build/utils";
 
 export default function nodeDevProdEntry(): Plugin {

@@ -5,6 +5,7 @@ import {
   hasDtsFile,
   writeDevTSFiles,
 } from "../dev";
+import { BatchError, FatalError, ScopelessError } from "../errors";
 import * as fs from "fs-extra";
 import path from "path";
 
@@ -47,4 +48,46 @@ export async function cleanProjectBeforeBuild(project: Project) {
       );
     })
   );
+}
+
+// Promises that are thrown inside Rolldown aren't necessarily
+// from the same realm so instanceof can't be used
+export const isPromise = (value: any): value is Promise<unknown> =>
+  typeof value?.then === "function";
+
+const isKnownError = (error: unknown) =>
+  error instanceof FatalError || error instanceof ScopelessError;
+
+// Rolldown also copies the errors that aren't from the same realm
+const restoreFatalError = (error: any) =>
+  !isKnownError(error) && typeof error?.scope === "string"
+    ? new FatalError(error.message, error.scope)
+    : error;
+
+function flattenErrors(error: any): any[] {
+  return !isKnownError(error) && Array.isArray(error?.errors)
+    ? error.errors.flatMap(flattenErrors)
+    : [restoreFatalError(error)];
+}
+
+// These are about the source files so a stack trace isn't useful
+const isSourceDiagnostic = (error: any) =>
+  typeof error?.kind === "string" && error.plugin === undefined;
+
+/** Rolldown wraps everything that is thrown in plugins and output options in another error. */
+export function unwrapBuildError(error: any, pkgName: string): any {
+  const errors = flattenErrors(error);
+  const promise = errors.find(isPromise);
+  if (promise) {
+    return promise;
+  }
+  let known = errors.filter(isKnownError);
+  // Rolldown's own errors can be a consequence of something that we have a better error for
+  if (known.length === 0 && errors.every(isSourceDiagnostic)) {
+    known = errors.map((x) => new FatalError(x.message.trim(), pkgName));
+  }
+  if (known.length > 1) {
+    return new BatchError(known as FatalError[]);
+  }
+  return known[0] ?? (errors.length === 1 ? errors[0] : error);
 }

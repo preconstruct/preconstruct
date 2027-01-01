@@ -57,7 +57,7 @@ $ yarn preconstruct init
   "module": "dist/a-random-number.esm.js",
   "license": "MIT",
   "devDependencies": {
-    "@preconstruct/cli": "^2.8.1"
+    "@preconstruct/cli": "^3.0.0"
   }
 }
 ```
@@ -80,41 +80,52 @@ The `module` field specifies what file newer bundlers like webpack should look a
 
 </details>
 
-## We need to compile our code with Babel {#we-need-to-compile-our-code-with-babel}
+## Choosing which syntax to output {#choosing-which-syntax-to-output}
 
 If we run `yarn preconstruct build` now, we'll get a couple files but let's look at the ESM one.
 
 ```jsx
+// src/index.js
 let random = Math.random();
-
 export { random };
 ```
 
-This looks good but this file is using `let` which means that it'll break if people use the package with some toolchains.
+This looks good but let's see what happens when we use some newer syntax in `src/index.js`.
 
-To fix this, we're going to use Babel. Preconstruct uses Babel under the hood so if we add a Babel config, Preconstruct will use it.
-
-We're going to install `@babel/preset-env` and add it to a `.babelrc`.
-
-```bash
-yarn add --dev @babel/preset-env
+```jsx
+export let random = globalThis.myRandom ?? Math.random();
 ```
+
+Preconstruct compiles our code with [Oxc](https://oxc.rs) but it doesn't compile newer syntax to older syntax by default. The `??` will be in our bundles, which means that they'll break if people use the package with some older toolchains.
+
+To fix this, we can set a `target` in our package.json.
 
 ```json
 {
-  "presets": ["@babel/preset-env"]
+  "preconstruct": {
+    "oxc": {
+      "target": "es2018"
+    }
+  }
 }
 ```
 
-If we run `yarn preconstruct build` now, our code will be compiled with `@babel/preset-env` so our ESM file looks like this.
+If we run `yarn preconstruct build` now, the ESM file won't use `??` anymore.
 
 ```jsx
-var random = Math.random();
-
+// src/index.js
+var _globalThis$myRandom;
+let random =
+  (_globalThis$myRandom = globalThis.myRandom) !== null &&
+  _globalThis$myRandom !== void 0
+    ? _globalThis$myRandom
+    : Math.random();
 export { random };
 ```
 
-Now it's using `var` and it'll work everywhere 🎉
+Now it'll work everywhere that supports ES2018 🎉
+
+> If you'd rather compile your code with Babel, read the [Configuring Babel guide](/guides/configuring-babel).
 
 ## Publishing {#publishing}
 
