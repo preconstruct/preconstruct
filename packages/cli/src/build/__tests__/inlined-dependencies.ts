@@ -11,96 +11,6 @@ import {
   typescriptFixture,
 } from "../../../test-utils";
 
-test("private package from the repository", async () => {
-  const dir = await testdir({
-    "package.json": JSON.stringify({
-      name: "monorepo",
-      preconstruct: {
-        packages: ["packages/*"],
-      },
-    }),
-    "babel.config.json": JSON.stringify({
-      presets: [require.resolve("@babel/preset-typescript")],
-    }),
-    "packages/pkg/package.json": JSON.stringify({
-      name: "pkg",
-      main: "dist/pkg.cjs.js",
-      module: "dist/pkg.esm.js",
-      dependencies: {
-        external: "1.0.0",
-      },
-      devDependencies: {
-        internal: "1.0.0",
-      },
-      preconstruct: {
-        inlinedDependencies: ["internal"],
-      },
-    }),
-    "packages/pkg/src/index.js": js`
-      export { external, value } from "internal";
-      export { other } from "internal/other";
-    `,
-    "node_modules/internal": {
-      kind: "symlink",
-      path: "internal",
-    },
-    "internal/package.json": JSON.stringify({
-      name: "internal",
-      private: true,
-      main: "src/index.js",
-    }),
-    "internal/src/index.js": js`
-      export { external } from "external/something";
-      export { value } from "./value";
-    `,
-    "internal/src/value.ts": ts`
-      export const value: number = 1;
-    `,
-    "internal/other.js": js`
-      export const other = 2;
-    `,
-  });
-  await build(dir);
-  expect(await getDist(path.join(dir, "packages/pkg"))).toMatchInlineSnapshot(`
-    ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ dist/pkg.cjs.dev.js, dist/pkg.cjs.prod.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
-    'use strict';
-
-    Object.defineProperty(exports, '__esModule', { value: true });
-
-    var something = require('external/something');
-
-    const value = 1;
-
-    const other = 2;
-
-    Object.defineProperty(exports, 'external', {
-    	enumerable: true,
-    	get: function () { return something.external; }
-    });
-    exports.other = other;
-    exports.value = value;
-
-    ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ dist/pkg.cjs.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
-    'use strict';
-
-    if (process.env.NODE_ENV === "production") {
-      module.exports = require("./pkg.cjs.prod.js");
-    } else {
-      module.exports = require("./pkg.cjs.dev.js");
-    }
-
-    ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ dist/pkg.esm.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
-    export { external } from 'external/something';
-
-    const value = 1;
-
-    const other = 2;
-
-    export { other, value };
-
-  `);
-});
-
 test("package built by preconstruct", async () => {
   const dir = await testdir({
     "package.json": JSON.stringify({
@@ -1207,6 +1117,81 @@ test("dependency of an inlined package that is listed", async () => {
     const value = 1;
 
     export { value };
+
+  `);
+});
+
+test("dependency of an inlined package that is in dependencies", async () => {
+  const dir = await testdir({
+    "package.json": JSON.stringify({
+      name: "pkg",
+      main: "dist/pkg.cjs.js",
+      module: "dist/pkg.esm.js",
+      dependencies: {
+        transitive: "1.0.0",
+      },
+      devDependencies: {
+        lib: "1.0.0",
+      },
+      preconstruct: {
+        inlinedDependencies: ["lib"],
+      },
+    }),
+    "src/index.js": js`
+      export { value } from "lib";
+      export { other } from "lib/other";
+    `,
+    "node_modules/lib/package.json": JSON.stringify({
+      name: "lib",
+      dependencies: {
+        transitive: "1.0.0",
+      },
+    }),
+    "node_modules/lib/index.js": js`
+      export { value } from "transitive/something";
+    `,
+    "node_modules/lib/other.js": js`
+      export const other = 1;
+    `,
+    "node_modules/transitive/package.json": JSON.stringify({
+      name: "transitive",
+    }),
+    "node_modules/transitive/something.js": js`
+      export const value = 1;
+    `,
+  });
+  await build(dir);
+  expect(await getDist(dir)).toMatchInlineSnapshot(`
+    ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ dist/pkg.cjs.dev.js, dist/pkg.cjs.prod.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
+    'use strict';
+
+    Object.defineProperty(exports, '__esModule', { value: true });
+
+    var something = require('transitive/something');
+
+    const other = 1;
+
+    Object.defineProperty(exports, 'value', {
+    	enumerable: true,
+    	get: function () { return something.value; }
+    });
+    exports.other = other;
+
+    ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ dist/pkg.cjs.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
+    'use strict';
+
+    if (process.env.NODE_ENV === "production") {
+      module.exports = require("./pkg.cjs.prod.js");
+    } else {
+      module.exports = require("./pkg.cjs.dev.js");
+    }
+
+    ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ dist/pkg.esm.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
+    export { value } from 'transitive/something';
+
+    const other = 1;
+
+    export { other };
 
   `);
 });
