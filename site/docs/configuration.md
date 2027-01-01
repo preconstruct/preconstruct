@@ -333,7 +333,7 @@ Currently, this defaults to `"namespace"`, this will change to `"default"` in th
 - Only code is inlined, types aren't. Building fails if the generated declarations reference an inlined dependency.
 - The builds that are generated depend only on the `imports` field of the package itself. Conditions that are only used by an inlined dependency don't add more builds.
 
-> Note: this is different to the top-level [`inlinedDependencies`](https://github.com/e18e/ecosystem-issues/issues/237) field which is metadata about the published package. Preconstruct doesn't read or write that field.
+> Note: this is different to [the proposed top-level `inlinedDependencies` field](https://github.com/e18e/ecosystem-issues/issues/237), which is meant to describe the contents of a published package. Preconstruct doesn't read or write that field.
 
 ### `type` (experimental) {#type}
 

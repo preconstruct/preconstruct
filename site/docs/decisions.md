@@ -21,9 +21,9 @@ The exception to this is packages that are listed in [`preconstruct.inlinedDepen
 
 It's easy to start importing a package that was only used in tests and to forget to move it from `devDependencies` to `dependencies`. Bundling it silently would hide that mistake so inlining a dependency has to be an explicit choice. The same applies to dependencies of inlined dependencies, they're never inlined unless they're listed too.
 
-### Why isn't the top-level `inlinedDependencies` field used to choose what to inline? {#why-isnt-the-top-level-inlineddependencies-field-used-to-choose-what-to-inline}
+### Why isn't the proposed top-level `inlinedDependencies` field used to choose what to inline? {#why-isnt-the-proposed-top-level-inlineddependencies-field-used-to-choose-what-to-inline}
 
-The top-level [`inlinedDependencies`](https://github.com/e18e/ecosystem-issues/issues/237) field tells registries and other tools which exact versions of packages are included in a published package. A private package can't be found in a registry so it doesn't belong there but it's the most common thing to inline. The exact versions would also have to be updated every time that an inlined dependency is updated and builds would fail until that was done.
+There is [a proposal](https://github.com/e18e/ecosystem-issues/issues/237) for a top-level `inlinedDependencies` field and some tools already generate it. Its details are still being discussed but its goal is to describe what was included in a published package, not to configure a build. Private packages might not be useful there even though they're the most common thing to inline. If the field ends up including exact versions, it would also have to be updated along with every inlined dependency, which makes it a better fit for something that's generated than for something that's written by hand.
 
 ### How does Preconstruct know what to bundle in UMD bundles and what to make external? {#how-does-preconstruct-know-what-to-bundle-in-umd-bundles-and-what-to-make-external}
 
