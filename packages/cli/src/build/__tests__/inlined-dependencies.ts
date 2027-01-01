@@ -57,6 +57,14 @@ const createProject = (consumer: Json, files: Files, root: Json = {}) =>
     ...files,
   });
 
+/** The root config for projects that use conditions in imports */
+const importsConditions = {
+  preconstruct: {
+    exports: true,
+    ___experimentalFlags_WILL_CHANGE_IN_PATCH: { importsConditions: true },
+  },
+};
+
 /** A private package in the repository that Preconstruct doesn't build */
 const internalPackage = (files: Record<string, string>, json: Json = {}) => ({
   "node_modules/lib": { kind: "symlink" as const, path: "internal/lib" },
@@ -334,12 +342,7 @@ test("the conditions of a build are used to resolve inlined dependencies", async
       "packages/consumer/src/worker.js": `export const own = "worker";`,
       "packages/consumer/src/own.js": `export const own = "default";`,
     },
-    {
-      preconstruct: {
-        exports: true,
-        ___experimentalFlags_WILL_CHANGE_IN_PATCH: { importsConditions: true },
-      },
-    }
+    importsConditions
   );
   await fix(dir);
   await buildAndUninstall(dir);
@@ -382,12 +385,7 @@ test("conditions in the imports field of an inlined package add builds", async (
       "packages/consumer/src/browser.js": `export const own = "browser";`,
       "packages/consumer/src/default.js": `export const own = "default";`,
     },
-    {
-      preconstruct: {
-        exports: true,
-        ___experimentalFlags_WILL_CHANGE_IN_PATCH: { importsConditions: true },
-      },
-    }
+    importsConditions
   );
   await fix(dir);
   await validate(dir);
@@ -422,6 +420,79 @@ test("conditions in the imports field of an inlined package add builds", async (
   })) {
     assert.deepEqual(await run(dir, `consumer.${name}cjs.js`), expected);
   }
+});
+
+test("adding a condition to an inlined package requires updating the packages that inline it", async () => {
+  const dir = await createProject(
+    inlined("lib"),
+    internalPackage(
+      {
+        "src/index.js": `export { value } from "#env";`,
+        "src/worker.js": `export const value = "worker";`,
+        "src/default.js": `export const value = "default";`,
+      },
+      { imports: { "#env": "./src/default.js" } }
+    ),
+    importsConditions
+  );
+  const getExports = async () =>
+    (await fs.readJson(path.join(dir, "packages/consumer/package.json")))
+      .exports["."];
+  await fix(dir);
+  await validate(dir);
+  const original = await getExports();
+
+  const libPackageJson = path.join(dir, "internal/lib/package.json");
+  await fs.writeJson(libPackageJson, {
+    ...(await fs.readJson(libPackageJson)),
+    imports: {
+      "#env": { worker: "./src/worker.js", default: "./src/default.js" },
+    },
+  });
+  await assert.rejects(validate(dir), /exports field/);
+
+  await fix(dir);
+  await validate(dir);
+  assert.deepEqual(await getExports(), {
+    ...original,
+    worker: {
+      module: "./dist/consumer.worker.esm.js",
+      default: "./dist/consumer.worker.cjs.js",
+    },
+  });
+});
+
+test("conditions in the imports field of an inlined package from node_modules don't add builds", async () => {
+  const buildWithImports = async (env: Json | string) => {
+    const dir = await createProject(
+      inlined("lib"),
+      installedPackage(
+        "lib",
+        {
+          "index.js": `export { value } from "#env";`,
+          "worker.js": `export const value = "worker";`,
+          "default.js": `export const value = "default";`,
+        },
+        { imports: { "#env": env } }
+      ),
+      importsConditions
+    );
+    await fix(dir);
+    await validate(dir);
+    await buildAndUninstall(dir);
+    const consumer = path.join(dir, "packages/consumer");
+    return {
+      packageJson: await fs.readJson(path.join(consumer, "package.json")),
+      dist: await getDist(consumer),
+      value: await run(dir, "consumer.cjs.js"),
+    };
+  };
+  const output = await buildWithImports({
+    worker: "./worker.js",
+    default: "./default.js",
+  });
+  assert.deepEqual(output.value, { value: "default" });
+  assert.deepEqual(output, await buildWithImports("./default.js"));
 });
 
 test("use client directives in inlined dependencies are preserved", async () => {
