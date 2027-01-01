@@ -16,25 +16,28 @@ type WrittenConditions =
   | string
   | { [condition: string]: WrittenConditions };
 
-type Imports = { [specifier: string]: WrittenConditions };
+type Imports = [specifier: string, conditions: WrittenConditions][];
 
 function getAllConditions(imports: Imports) {
   const allConditions = new Set<string>();
-  for (const conditions of Object.values(imports)) {
+  for (const [, conditions] of imports) {
     findConditions(conditions, allConditions);
   }
 
   return [...allConditions].sort();
 }
 
-export function parseImportsField(input: unknown) {
-  const parsed = importsSchema.parse(input);
+/** Accepts multiple `imports` fields because the ones from inlined packages affect what has to be built too */
+export function parseImportsFields(inputs: unknown[]) {
+  const parsed = inputs.flatMap((input) =>
+    Object.entries(importsSchema.parse(input))
+  );
 
   const sortedConditions = getAllConditions(parsed);
 
   const resolvedToConditions = new Map<string, [string[], ...string[][]]>();
   for (const combination of getCombinations(sortedConditions)) {
-    const resolved = Object.entries(parsed).map(([specifier, conditions]) => {
+    const resolved = parsed.map(([specifier, conditions]) => {
       const resolved = resolveConditions(conditions, combination);
       if (resolved === null) {
         throw new Error(`imports.${specifier} is missing a default`);

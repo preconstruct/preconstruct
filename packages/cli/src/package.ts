@@ -21,7 +21,8 @@ import {
   parseImportConditionDefaultExportOption,
 } from "./utils";
 import normalizePath from "normalize-path";
-import { parseImportsField } from "./imports";
+import { parseImportsFields } from "./imports";
+import { findPackageDirectory, isInNodeModules } from "./inlined-dependencies";
 import { CONFIGURATION_DEFAULT_TSCONFIG } from "./constants";
 
 function getFieldsUsedInEntrypoints(
@@ -398,6 +399,17 @@ export class Package extends Item<{
     return "full";
   }
 
+  /** Installed packages are ignored, otherwise updating them could change the exports field of this package */
+  private getImportsOfInlinedPackages(): unknown[] {
+    return this.inlinedDependencies.flatMap((name) => {
+      const directory = findPackageDirectory(name, this.directory);
+      if (directory === undefined || isInNodeModules(directory)) return [];
+      return [
+        fs.readJsonSync(nodePath.join(directory, "package.json")).imports,
+      ];
+    });
+  }
+
   _parsedImportsGroups:
     | Map<string[], [string[], ...string[][]]>
     | false
@@ -405,7 +417,10 @@ export class Package extends Item<{
   exportsFieldConfig(): CanonicalExportsFieldConfig | undefined {
     if (this._parsedImportsGroups === undefined) {
       if (this.project.experimentalFlags.importsConditions) {
-        this._parsedImportsGroups = parseImportsField(this.json.imports);
+        this._parsedImportsGroups = parseImportsFields([
+          this.json.imports,
+          ...this.getImportsOfInlinedPackages(),
+        ]);
       } else {
         this._parsedImportsGroups = false;
       }

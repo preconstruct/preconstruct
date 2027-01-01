@@ -330,7 +330,7 @@ Currently, this defaults to `"namespace"`, this will change to `"default"` in th
 - Packages in your repository are compiled with your Babel config, so they can point `main` at their source, which has to use ES module syntax. If an inlined package is built by Preconstruct as well, its source is used rather than its `dist`.
 - Packages in `node_modules` are inlined without being compiled so they can't contain TypeScript or JSX.
 - Only code is inlined, types aren't. Building fails if the generated declarations reference an inlined dependency.
-- The builds that are generated depend only on the `imports` field of the package itself. Conditions that are only used by an inlined dependency don't add more builds.
+- With the experimental `importsConditions` flag, conditions in the `imports` fields of inlined packages from your repository add builds in the same way as the ones in the package itself. Conditions used by packages in `node_modules` don't add any builds.
 
 > Note: this is different to [the proposed top-level `inlinedDependencies` field](https://github.com/e18e/ecosystem-issues/issues/237), which is meant to describe the contents of a published package. Preconstruct doesn't read or write that field.
 

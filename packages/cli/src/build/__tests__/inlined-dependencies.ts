@@ -353,6 +353,77 @@ test("the conditions of a build are used to resolve inlined dependencies", async
   });
 });
 
+test("conditions in the imports field of an inlined package add builds", async () => {
+  const dir = await createProject(
+    {
+      ...inlined("lib"),
+      // this is the same specifier that the inlined package uses but they're unrelated
+      imports: {
+        "#env": { browser: "./src/browser.js", default: "./src/default.js" },
+      },
+    },
+    {
+      ...internalPackage(
+        {
+          "src/index.js": `export { value } from "#env";`,
+          "src/worker.js": `export const value = "worker";`,
+          "src/default.js": `export const value = "default";`,
+        },
+        {
+          imports: {
+            "#env": { worker: "./src/worker.js", default: "./src/default.js" },
+          },
+        }
+      ),
+      "packages/consumer/src/index.js": js`
+        export { value } from "lib";
+        export { own } from "#env";
+      `,
+      "packages/consumer/src/browser.js": `export const own = "browser";`,
+      "packages/consumer/src/default.js": `export const own = "default";`,
+    },
+    {
+      preconstruct: {
+        exports: true,
+        ___experimentalFlags_WILL_CHANGE_IN_PATCH: { importsConditions: true },
+      },
+    }
+  );
+  await fix(dir);
+  await validate(dir);
+  const { exports } = await fs.readJson(
+    path.join(dir, "packages/consumer/package.json")
+  );
+  expect(JSON.stringify(exports["."], null, 2)).toMatchInlineSnapshot(`
+    "{
+      "types": "./dist/consumer.cjs.js",
+      "browser": {
+        "worker": {
+          "module": "./dist/consumer.browser.worker.esm.js",
+          "default": "./dist/consumer.browser.worker.cjs.js"
+        },
+        "module": "./dist/consumer.browser.esm.js",
+        "default": "./dist/consumer.browser.cjs.js"
+      },
+      "worker": {
+        "module": "./dist/consumer.worker.esm.js",
+        "default": "./dist/consumer.worker.cjs.js"
+      },
+      "module": "./dist/consumer.esm.js",
+      "default": "./dist/consumer.cjs.js"
+    }"
+  `);
+  await buildAndUninstall(dir);
+  for (const [name, expected] of Object.entries({
+    "": { value: "default", own: "default" },
+    "browser.": { value: "default", own: "browser" },
+    "worker.": { value: "worker", own: "default" },
+    "browser.worker.": { value: "worker", own: "browser" },
+  })) {
+    assert.deepEqual(await run(dir, `consumer.${name}cjs.js`), expected);
+  }
+});
+
 test("use client directives in inlined dependencies are preserved", async () => {
   const dir = await createProject(
     inlined("lib"),

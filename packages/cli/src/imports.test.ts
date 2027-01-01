@@ -1,7 +1,7 @@
-import { parseImportsField, createExportsField } from "./imports";
+import { parseImportsFields, createExportsField } from "./imports";
 
 const util = (a: {} | null) => {
-  const buildsToCombinations = parseImportsField(a);
+  const buildsToCombinations = parseImportsFields([a]);
   return JSON.stringify(
     {
       builds: [...buildsToCombinations.keys()],
