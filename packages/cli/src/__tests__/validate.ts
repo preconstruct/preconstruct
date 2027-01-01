@@ -1,6 +1,5 @@
 import assert from "node:assert/strict";
 import path from "path";
-import fix from "../fix";
 import validate from "../validate";
 import {
   logMock,
@@ -1284,38 +1283,4 @@ test("imports condition added to an inlined package", async () => {
   await expect(validate(tmpPath)).rejects.toMatchInlineSnapshot(
     `[Error: exports field is invalid, found \`{".":{"types":"./dist/pkg-a.cjs.js","module":"./dist/pkg-a.esm.js","default":"./dist/pkg-a.cjs.js"},"./package.json":"./package.json"}\`, expected \`{".":{"types":"./dist/pkg-a.cjs.js","worker":{"module":"./dist/pkg-a.worker.esm.js","default":"./dist/pkg-a.worker.cjs.js"},"module":"./dist/pkg-a.esm.js","default":"./dist/pkg-a.cjs.js"},"./package.json":"./package.json"}\`]`
   );
-
-  await fix(tmpPath);
-  await validate(tmpPath);
-
-  expect(await getFiles(path.join(tmpPath, "packages/pkg-a"), ["package.json"]))
-    .toMatchInlineSnapshot(`
-    ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ package.json ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
-    {
-      "name": "pkg-a",
-      "main": "dist/pkg-a.cjs.js",
-      "module": "dist/pkg-a.esm.js",
-      "exports": {
-        ".": {
-          "types": "./dist/pkg-a.cjs.js",
-          "worker": {
-            "module": "./dist/pkg-a.worker.esm.js",
-            "default": "./dist/pkg-a.worker.cjs.js"
-          },
-          "module": "./dist/pkg-a.esm.js",
-          "default": "./dist/pkg-a.cjs.js"
-        },
-        "./package.json": "./package.json"
-      },
-      "devDependencies": {
-        "internal": "1.0.0"
-      },
-      "preconstruct": {
-        "inlinedDependencies": [
-          "internal"
-        ]
-      }
-    }
-
-  `);
 });

@@ -1,6 +1,5 @@
 import path from "path";
 import build from "../";
-import fix from "../../fix";
 import {
   getDist,
   getFiles,
@@ -637,6 +636,18 @@ test("package using conditions in exports that the importing package builds for"
       name: "pkg",
       main: "dist/pkg.cjs.js",
       module: "dist/pkg.esm.js",
+      exports: {
+        ".": {
+          types: "./dist/pkg.cjs.js",
+          worker: {
+            module: "./dist/pkg.worker.esm.js",
+            default: "./dist/pkg.worker.cjs.js",
+          },
+          module: "./dist/pkg.esm.js",
+          default: "./dist/pkg.cjs.js",
+        },
+        "./package.json": "./package.json",
+      },
       imports: {
         "#own": {
           worker: "./src/worker.js",
@@ -678,7 +689,6 @@ test("package using conditions in exports that the importing package builds for"
       export const value = "lib default";
     `,
   });
-  await fix(dir);
   await build(dir);
   expect(await getDist(dir)).toMatchInlineSnapshot(`
     ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ dist/pkg.cjs.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
@@ -738,6 +748,26 @@ test("imports conditions of a package from the repository", async () => {
       name: "pkg",
       main: "dist/pkg.cjs.js",
       module: "dist/pkg.esm.js",
+      exports: {
+        ".": {
+          types: "./dist/pkg.cjs.js",
+          browser: {
+            worker: {
+              module: "./dist/pkg.browser.worker.esm.js",
+              default: "./dist/pkg.browser.worker.cjs.js",
+            },
+            module: "./dist/pkg.browser.esm.js",
+            default: "./dist/pkg.browser.cjs.js",
+          },
+          worker: {
+            module: "./dist/pkg.worker.esm.js",
+            default: "./dist/pkg.worker.cjs.js",
+          },
+          module: "./dist/pkg.esm.js",
+          default: "./dist/pkg.cjs.js",
+        },
+        "./package.json": "./package.json",
+      },
       imports: {
         // the other package uses the same specifier for something unrelated
         "#env": {
@@ -787,11 +817,8 @@ test("imports conditions of a package from the repository", async () => {
       export const value = "internal default";
     `,
   });
-  await fix(dir);
   await build(dir);
-  expect(
-    await getFiles(path.join(dir, "packages/pkg"), ["package.json", "dist/**"])
-  ).toMatchInlineSnapshot(`
+  expect(await getDist(path.join(dir, "packages/pkg"))).toMatchInlineSnapshot(`
     ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ dist/pkg.browser.cjs.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
     'use strict';
 
@@ -868,47 +895,6 @@ test("imports conditions of a package from the repository", async () => {
 
     export { own, value };
 
-    ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ package.json ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
-    {
-      "name": "pkg",
-      "main": "dist/pkg.cjs.js",
-      "module": "dist/pkg.esm.js",
-      "exports": {
-        ".": {
-          "types": "./dist/pkg.cjs.js",
-          "browser": {
-            "worker": {
-              "module": "./dist/pkg.browser.worker.esm.js",
-              "default": "./dist/pkg.browser.worker.cjs.js"
-            },
-            "module": "./dist/pkg.browser.esm.js",
-            "default": "./dist/pkg.browser.cjs.js"
-          },
-          "worker": {
-            "module": "./dist/pkg.worker.esm.js",
-            "default": "./dist/pkg.worker.cjs.js"
-          },
-          "module": "./dist/pkg.esm.js",
-          "default": "./dist/pkg.cjs.js"
-        },
-        "./package.json": "./package.json"
-      },
-      "imports": {
-        "#env": {
-          "browser": "./src/browser.js",
-          "default": "./src/default.js"
-        }
-      },
-      "devDependencies": {
-        "internal": "1.0.0"
-      },
-      "preconstruct": {
-        "inlinedDependencies": [
-          "internal"
-        ]
-      }
-    }
-
   `);
 });
 
@@ -918,6 +904,14 @@ test("imports conditions of a package from node_modules don't affect the build",
       name: "pkg",
       main: "dist/pkg.cjs.js",
       module: "dist/pkg.esm.js",
+      exports: {
+        ".": {
+          types: "./dist/pkg.cjs.js",
+          module: "./dist/pkg.esm.js",
+          default: "./dist/pkg.cjs.js",
+        },
+        "./package.json": "./package.json",
+      },
       devDependencies: {
         lib: "1.0.0",
       },
@@ -951,10 +945,8 @@ test("imports conditions of a package from node_modules don't affect the build",
       export const value = "default";
     `,
   });
-  await fix(dir);
   await build(dir);
-  expect(await getFiles(dir, ["package.json", "dist/**"]))
-    .toMatchInlineSnapshot(`
+  expect(await getDist(dir)).toMatchInlineSnapshot(`
     ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ dist/pkg.cjs.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
     'use strict';
 
@@ -968,33 +960,6 @@ test("imports conditions of a package from node_modules don't affect the build",
     const value = "default";
 
     export { value };
-
-    ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ package.json ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
-    {
-      "name": "pkg",
-      "main": "dist/pkg.cjs.js",
-      "module": "dist/pkg.esm.js",
-      "exports": {
-        ".": {
-          "types": "./dist/pkg.cjs.js",
-          "module": "./dist/pkg.esm.js",
-          "default": "./dist/pkg.cjs.js"
-        },
-        "./package.json": "./package.json"
-      },
-      "devDependencies": {
-        "lib": "1.0.0"
-      },
-      "preconstruct": {
-        "exports": true,
-        "inlinedDependencies": [
-          "lib"
-        ],
-        "___experimentalFlags_WILL_CHANGE_IN_PATCH": {
-          "importsConditions": true
-        }
-      }
-    }
 
   `);
 });
