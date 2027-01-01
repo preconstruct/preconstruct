@@ -400,7 +400,7 @@ export class Package extends Item<{
   }
 
   /** Installed packages are ignored, otherwise updating them could change the exports field of this package */
-  private getImportsOfInlinedPackages(): unknown[] {
+  getImportsOfInlinedPackages(): unknown[] {
     return this.inlinedDependencies.flatMap((name) => {
       const directory = findPackageDirectory(name, this.directory);
       if (directory === undefined || isInNodeModules(directory)) return [];

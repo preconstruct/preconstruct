@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import path from "path";
+import fix from "../fix";
 import validate from "../validate";
 import {
   logMock,
@@ -1122,4 +1123,199 @@ test("type: module errors on main/module/browser/umd:main fields in package.json
   await expect(validate(dir)).rejects.toMatchInlineSnapshot(
     `[Error: "type": "module" packages should not use the "module" field.]`
   );
+});
+
+test("inlined dependency not in devDependencies", async () => {
+  const tmpPath = await testdir({
+    "package.json": JSON.stringify({
+      name: "pkg-a",
+      main: "dist/pkg-a.cjs.js",
+      preconstruct: {
+        inlinedDependencies: ["lib"],
+      },
+    }),
+    "src/index.js": js`
+      export let x = true;
+    `,
+  });
+
+  await expect(validate(tmpPath)).rejects.toMatchInlineSnapshot(
+    `[Error: "lib" is specified in preconstruct.inlinedDependencies but it is not specified in devDependencies]`
+  );
+});
+
+test("inlined dependency in dependencies", async () => {
+  const tmpPath = await testdir({
+    "package.json": JSON.stringify({
+      name: "pkg-a",
+      main: "dist/pkg-a.cjs.js",
+      dependencies: {
+        lib: "1.0.0",
+      },
+      devDependencies: {
+        lib: "1.0.0",
+      },
+      preconstruct: {
+        inlinedDependencies: ["lib"],
+      },
+    }),
+    "src/index.js": js`
+      export let x = true;
+    `,
+  });
+
+  await expect(validate(tmpPath)).rejects.toMatchInlineSnapshot(
+    `[Error: "lib" is specified in preconstruct.inlinedDependencies so it must not be specified in dependencies, inlined dependencies should only be in devDependencies]`
+  );
+});
+
+test("inlined dependency in peerDependencies", async () => {
+  const tmpPath = await testdir({
+    "package.json": JSON.stringify({
+      name: "pkg-a",
+      main: "dist/pkg-a.cjs.js",
+      peerDependencies: {
+        lib: "1.0.0",
+      },
+      devDependencies: {
+        lib: "1.0.0",
+      },
+      preconstruct: {
+        inlinedDependencies: ["lib"],
+      },
+    }),
+    "src/index.js": js`
+      export let x = true;
+    `,
+  });
+
+  await expect(validate(tmpPath)).rejects.toMatchInlineSnapshot(
+    `[Error: "lib" is specified in preconstruct.inlinedDependencies so it must not be specified in peerDependencies, inlined dependencies should only be in devDependencies]`
+  );
+});
+
+test("inlinedDependencies not an array", async () => {
+  const tmpPath = await testdir({
+    "package.json": JSON.stringify({
+      name: "pkg-a",
+      main: "dist/pkg-a.cjs.js",
+      preconstruct: {
+        inlinedDependencies: "lib",
+      },
+    }),
+    "src/index.js": js`
+      export let x = true;
+    `,
+  });
+
+  await expect(validate(tmpPath)).rejects.toMatchInlineSnapshot(
+    `[Error: the "preconstruct.inlinedDependencies" field must be an array of package names if it is present]`
+  );
+});
+
+test("imports condition added to an inlined package", async () => {
+  const tmpPath = await testdir({
+    "package.json": JSON.stringify({
+      name: "monorepo",
+      preconstruct: {
+        packages: ["packages/*"],
+        exports: true,
+        ___experimentalFlags_WILL_CHANGE_IN_PATCH: {
+          importsConditions: true,
+        },
+      },
+    }),
+    "packages/pkg-a/package.json": JSON.stringify({
+      name: "pkg-a",
+      main: "dist/pkg-a.cjs.js",
+      module: "dist/pkg-a.esm.js",
+      exports: {
+        ".": {
+          types: "./dist/pkg-a.cjs.js",
+          module: "./dist/pkg-a.esm.js",
+          default: "./dist/pkg-a.cjs.js",
+        },
+        "./package.json": "./package.json",
+      },
+      devDependencies: {
+        internal: "1.0.0",
+      },
+      preconstruct: {
+        inlinedDependencies: ["internal"],
+      },
+    }),
+    "packages/pkg-a/src/index.js": js`
+      export { value } from "internal";
+    `,
+    "node_modules/internal": {
+      kind: "symlink",
+      path: "internal",
+    },
+    "internal/package.json": JSON.stringify({
+      name: "internal",
+      private: true,
+      main: "src/index.js",
+      imports: {
+        "#env": "./src/default.js",
+      },
+    }),
+    "internal/src/index.js": js`
+      export { value } from "#env";
+    `,
+    "internal/src/worker.js": js`
+      export const value = "worker";
+    `,
+    "internal/src/default.js": js`
+      export const value = "default";
+    `,
+  });
+
+  await validate(tmpPath);
+
+  await modifyPkg(path.join(tmpPath, "internal"), (pkg) => {
+    pkg.imports = {
+      "#env": {
+        worker: "./src/worker.js",
+        default: "./src/default.js",
+      },
+    };
+  });
+
+  await expect(validate(tmpPath)).rejects.toMatchInlineSnapshot(
+    `[Error: exports field is invalid, found \`{".":{"types":"./dist/pkg-a.cjs.js","module":"./dist/pkg-a.esm.js","default":"./dist/pkg-a.cjs.js"},"./package.json":"./package.json"}\`, expected \`{".":{"types":"./dist/pkg-a.cjs.js","worker":{"module":"./dist/pkg-a.worker.esm.js","default":"./dist/pkg-a.worker.cjs.js"},"module":"./dist/pkg-a.esm.js","default":"./dist/pkg-a.cjs.js"},"./package.json":"./package.json"}\`]`
+  );
+
+  await fix(tmpPath);
+  await validate(tmpPath);
+
+  expect(await getFiles(path.join(tmpPath, "packages/pkg-a"), ["package.json"]))
+    .toMatchInlineSnapshot(`
+    ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ package.json ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
+    {
+      "name": "pkg-a",
+      "main": "dist/pkg-a.cjs.js",
+      "module": "dist/pkg-a.esm.js",
+      "exports": {
+        ".": {
+          "types": "./dist/pkg-a.cjs.js",
+          "worker": {
+            "module": "./dist/pkg-a.worker.esm.js",
+            "default": "./dist/pkg-a.worker.cjs.js"
+          },
+          "module": "./dist/pkg-a.esm.js",
+          "default": "./dist/pkg-a.cjs.js"
+        },
+        "./package.json": "./package.json"
+      },
+      "devDependencies": {
+        "internal": "1.0.0"
+      },
+      "preconstruct": {
+        "inlinedDependencies": [
+          "internal"
+        ]
+      }
+    }
+
+  `);
 });
