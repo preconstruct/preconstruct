@@ -399,10 +399,41 @@ test("dev compiles inlined packages", async () => {
   assert.deepEqual(await run(dir, "consumer.cjs.js"), { value: 1 });
 });
 
-describe("resolution errors", () => {
-  const importsOther = internalPackage({
-    "src/index.js": `export { value } from "other";`,
+// Inlining has to be an explicit choice for every package, even when a dependency of an inlined package could be resolved.
+// Otherwise a new dependency of an inlined package could end up in the published code without anyone noticing.
+test("dependencies of inlined dependencies are never inlined silently", async () => {
+  const files = {
+    ...internalPackage(
+      { "src/index.js": `export { value } from "transitive";` },
+      { dependencies: { transitive: "*" } }
+    ),
+    ...installedPackage("transitive", {
+      "index.js": `export const value = 1;`,
+    }),
+  };
+  const devDependencies = { lib: "*", transitive: "*" };
+
+  const unlisted = await createProject(
+    { devDependencies, preconstruct: { inlinedDependencies: ["lib"] } },
+    files
+  );
+  await assert.rejects(build(unlisted), {
+    message:
+      '🎁 consumer "transitive" is imported by "../../internal/lib/src/index.js" but the package is not specified in dependencies or peerDependencies',
   });
+
+  const listed = await createProject(
+    {
+      devDependencies,
+      preconstruct: { inlinedDependencies: ["lib", "transitive"] },
+    },
+    files
+  );
+  await buildAndUninstall(listed);
+  assert.deepEqual(await run(listed, "consumer.cjs.js"), { value: 1 });
+});
+
+describe("resolution errors", () => {
   const requiresOther = installedPackage("lib", {
     "index.js": `exports.value = require("other").value;`,
   });
@@ -410,11 +441,6 @@ describe("resolution errors", () => {
     "index.js": `exports.value = 1;`,
   });
   const cases: Record<string, [consumer: Json, files: Files, error: string]> = {
-    "unlisted import of an inlined package": [
-      inlined("lib"),
-      { ...importsOther, ...other },
-      '"other" is imported by "../../internal/lib/src/index.js" but the package is not specified in dependencies or peerDependencies',
-    ],
     "unlisted require of an inlined package": [
       inlined("lib"),
       { ...requiresOther, ...other },
