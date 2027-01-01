@@ -1,14 +1,14 @@
 import fs from "fs";
 import path from "path";
 import { getTsconfig, parseTsconfig } from "get-tsconfig";
-import type { TsConfigJson } from "get-tsconfig";
+import { TsConfigJson } from "get-tsconfig";
 import normalizePath from "normalize-path";
-import type { TransformOptions } from "rolldown";
+import { TransformOptions } from "rolldown";
 import { CONFIGURATION_DEFAULT_TSCONFIG } from "./constants";
 import { FatalError } from "./errors";
 import { selects } from "./messages";
-import type { Package } from "./package";
-import type { Project } from "./project";
+import { Package } from "./package";
+import { Project } from "./project";
 import { promptSelect } from "./prompt";
 import { JSONValue } from "./utils";
 
@@ -115,7 +115,7 @@ export function parseOxcOptions(
   return value as OxcOptions;
 }
 
-/** Returns the location of a Babel config that could affect any of the packages. */
+// returns the location of a Babel config that could affect any of the packages.
 function findBabelConfig(project: Project): string | undefined {
   const directories = new Set<string>();
   for (const pkg of project.packages) {
@@ -147,10 +147,8 @@ function findBabelConfig(project: Project): string | undefined {
   }
 }
 
-/**
- * Returns the location of a Babel config, relative to the project, when the project
- * has to choose a transpiler explicitly because of it.
- */
+// returns the location of a Babel config, relative to the project, when the project
+// has to choose a transpiler explicitly because of it.
 export function findUnhandledBabelConfig(project: Project): string | undefined {
   if (project.configTranspiler !== undefined) {
     return;
@@ -161,7 +159,7 @@ export function findUnhandledBabelConfig(project: Project): string | undefined {
   );
 }
 
-/** Returns whether the project was modified. Saving it is up to the caller. */
+// returns whether the project was modified. Saving it is up to the caller.
 export async function chooseTranspilerIfNeeded(
   project: Project
 ): Promise<boolean> {
@@ -220,7 +218,7 @@ function getPreservedJsxOptions(
   };
 }
 
-/** The options to transpile the source of a package with when using Oxc. */
+// the options to transpile the source of a package with when using Oxc.
 export function getOxcConfig(
   pkg: Package
 ): { tsconfig: string | false; options: OxcOptions } {

@@ -25,7 +25,7 @@ import { Entrypoint } from "./entrypoint";
 import { validateProject } from "./validate";
 import { FatalError } from "./errors";
 import { getOxcConfig } from "./transpiler";
-import { createNativeRequire } from "./native-require";
+import { loadRolldownUtils } from "./native-require";
 
 let tsExtensionPattern = /\.tsx?$/;
 
@@ -43,9 +43,7 @@ export async function hasDtsFile(entrypoint: Entrypoint) {
 }
 
 function hasDefaultExportWithOxc(entrypoint: Entrypoint, content: string) {
-  const { parseSync } = createNativeRequire(__dirname)(
-    "rolldown/utils"
-  ) as typeof import("rolldown/utils");
+  const { parseSync } = loadRolldownUtils();
   const { errors, module } = parseSync(entrypoint.source, content, {
     sourceType: "module",
     // JSX is allowed in .js files

@@ -1,6 +1,6 @@
 import { Package } from "../package";
 import { getRolldownConfig } from "./rolldown";
-import type { InputOptions, OutputOptions } from "rolldown";
+import { InputOptions, OutputOptions } from "rolldown";
 import { PKG_JSON_CONFIG_FIELD } from "../constants";
 import { limit, doPromptInput } from "../prompt";
 import path from "path";

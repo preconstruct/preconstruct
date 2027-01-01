@@ -1,6 +1,6 @@
 import normalizePath from "normalize-path";
 import path from "path";
-import type { Plugin, PluginContext } from "rolldown";
+import { Plugin, PluginContext } from "rolldown";
 import { Package } from "../package";
 import {
   getJsDefaultForMjsFilepath,
@@ -8,7 +8,7 @@ import {
   mjsTemplate,
 } from "../utils";
 
-/** Rolldown doesn't include `export * from "external"` in the exports of a chunk. */
+// Rolldown doesn't include `export * from "external"` in the exports of a chunk.
 async function reexportsAllFromExternal(
   context: PluginContext,
   id: string,

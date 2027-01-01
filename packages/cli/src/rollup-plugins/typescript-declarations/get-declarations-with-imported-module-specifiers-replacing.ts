@@ -1,6 +1,6 @@
 import normalizePath from "normalize-path";
 import path from "path";
-import type { ResolvedModule } from "typescript/async";
+import { ResolvedModule } from "typescript/async";
 import { EmittedDeclarationOutput, getDeclarationsForFile } from "./common";
 import { LoadedProgram, TypeScriptSession } from "./load-typescript";
 import { FatalError } from "../../errors";

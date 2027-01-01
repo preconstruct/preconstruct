@@ -64,7 +64,7 @@ export class Project extends Item<{
       checkTypeDependencies: !!config.checkTypeDependencies,
     };
   }
-  /** This is undefined when the project doesn't explicitly choose a transpiler. */
+  // this is undefined when the project doesn't explicitly choose a transpiler.
   get configTranspiler() {
     const { transpiler } = this.json.preconstruct;
     // the project isn't required to have a name so it's only read when it's needed
@@ -79,7 +79,7 @@ export class Project extends Item<{
     const { oxc } = this.json.preconstruct;
     return oxc === undefined ? {} : parseOxcOptions(oxc, this.name);
   }
-  /** The package that is used to generate declarations. */
+  // the package that is used to generate declarations.
   get typescriptPackage(): "typescript" | "tsrs" {
     const value = this.json.preconstruct.typescript;
     if (value === undefined) {

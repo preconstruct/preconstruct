@@ -4,7 +4,7 @@ import fs from "fs";
 import builtInModules from "builtin-modules";
 import resolveFrom from "resolve-from";
 import semver from "semver";
-import type { InputOptions, Plugin } from "rolldown";
+import { InputOptions, Plugin } from "rolldown";
 import { Package } from "../package";
 import { Entrypoint } from "../entrypoint";
 import { FatalError, BatchError } from "../errors";
@@ -39,7 +39,7 @@ const makeExternalPredicate = (externalArr: string[]): ExternalPredicate => {
 
 const oxcHelperPattern = /^@oxc-project\/runtime\/helpers\/(\w+)$/;
 
-/** Helpers are only imported when the package can rely on them being there. */
+// helpers are only imported when the package can rely on them being there.
 const makeOxcHelperPredicate = (pkg: Package): ExternalPredicate => {
   const range = pkg.json.dependencies?.["@oxc-project/runtime"];
   if (range === undefined) {
@@ -53,7 +53,7 @@ const makeOxcHelperPredicate = (pkg: Package): ExternalPredicate => {
     return () => false;
   }
   const manifest = JSON.parse(fs.readFileSync(manifestPath, "utf8"));
-  // The runtime doesn't say when each helper was added,
+  // the runtime doesn't say when each helper was added,
   // so what we know about the installed version only applies to the range that covers it.
   if (semver.validRange(range) && !semver.satisfies(manifest.version, range)) {
     return () => false;

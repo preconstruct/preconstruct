@@ -3,8 +3,8 @@ import { FatalError } from "../../errors";
 import * as fs from "fs-extra";
 import path from "path";
 import normalizePath from "normalize-path";
-import type { SourceFile, StringLiteral } from "typescript/ast";
-import type { Diagnostic, Program } from "typescript/async";
+import { SourceFile, StringLiteral } from "typescript/ast";
+import { Diagnostic, Program } from "typescript/async";
 import { getModuleSpecifier } from "./get-module-specifier";
 import MagicString from "magic-string";
 import { CONFIGURATION_DEFAULT_TSCONFIG } from "../../constants";
@@ -173,7 +173,7 @@ async function replaceModuleSpecifiers(
   return { content: magicString.toString(), edits };
 }
 
-/** `getDeclarationEmit` ignores `noEmitOnError` so the errors it's about have to be requested separately. */
+// `getDeclarationEmit` ignores `noEmitOnError` so the errors it's about have to be requested separately.
 async function getNoEmitOnErrorDiagnostics(
   program: Program,
   filename: string

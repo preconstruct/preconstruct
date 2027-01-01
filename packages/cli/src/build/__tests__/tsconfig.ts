@@ -21,7 +21,6 @@ test("should build with custom tsconfig filename in standalone package", async (
         tsconfig: "tsconfig.build.json",
       },
     }),
-
     node_modules: {
       kind: "symlink",
       path: repoNodeModules,
@@ -91,7 +90,6 @@ test("should fail to build with invalid custom tsconfig filename in standalone p
         tsconfig: "tsconfig.invalid.json",
       },
     }),
-
     node_modules: {
       kind: "symlink",
       path: repoNodeModules,
@@ -142,7 +140,6 @@ test("should build with custom tsconfig filename in monorepo package", async () 
         packages: ["packages/*"],
       },
     }),
-
     node_modules: {
       kind: "symlink",
       path: repoNodeModules,
@@ -218,7 +215,6 @@ test("should build a monorepo package with custom tsconfig located in a relative
         packages: ["packages/*"],
       },
     }),
-
     node_modules: {
       kind: "symlink",
       path: repoNodeModules,
@@ -295,7 +291,6 @@ test("should fail to build a monorepo package with relative folder and invalid t
         packages: ["packages/*"],
       },
     }),
-
     node_modules: {
       kind: "symlink",
       path: repoNodeModules,
@@ -340,7 +335,6 @@ test("should fail to build with invalid custom tsconfig filename in monorepo pac
         packages: ["packages/*"],
       },
     }),
-
     node_modules: {
       kind: "symlink",
       path: repoNodeModules,

@@ -50,7 +50,7 @@ export async function cleanProjectBeforeBuild(project: Project) {
   );
 }
 
-// Promises that are thrown inside Rolldown aren't necessarily
+// promises that are thrown inside Rolldown aren't necessarily
 // from the same realm so instanceof can't be used
 export const isPromise = (value: any): value is Promise<unknown> =>
   typeof value?.then === "function";
@@ -70,11 +70,11 @@ function flattenErrors(error: any): any[] {
     : [restoreFatalError(error)];
 }
 
-// These are about the source files so a stack trace isn't useful
+// these are about the source files so a stack trace isn't useful
 const isSourceDiagnostic = (error: any) =>
   typeof error?.kind === "string" && error.plugin === undefined;
 
-/** Rolldown wraps everything that is thrown in plugins and output options in another error. */
+// Rolldown wraps everything that is thrown in plugins and output options in another error.
 export function unwrapBuildError(error: any, pkgName: string): any {
   const errors = flattenErrors(error);
   const promise = errors.find(isPromise);

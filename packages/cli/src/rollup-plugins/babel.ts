@@ -1,5 +1,5 @@
 import { getWorker } from "../worker-client";
-import type { Plugin } from "rolldown";
+import { Plugin } from "rolldown";
 import QuickLRU from "quick-lru";
 import resolveFrom from "resolve-from";
 import semver from "semver";

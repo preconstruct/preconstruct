@@ -419,7 +419,7 @@ function getReexportStatement(namedExports: string[], source: string): string {
     // side-effects are important
     return `import ${source};`;
   }
-  // rollup will say a chunk has a "*external-pkg" export when it has an export * from 'external-pkg'
+  // the mjs proxy plugin adds a "*" export when a chunk has an export * from 'external-pkg'
   if (namedExports.some((exported) => exported[0] === "*")) {
     return `export * from ${source};`;
   }

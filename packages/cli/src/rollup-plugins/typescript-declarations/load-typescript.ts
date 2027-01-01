@@ -63,9 +63,7 @@ export type LoadedProgram = {
   options: import("typescript/async").CompilerOptions;
 };
 
-/**
- * Every API instance owns a compiler process that keeps Node.js alive until it's closed.
- */
+// every API instance owns a compiler process that keeps Node.js alive until it's closed.
 export type TypeScriptSession = {
   typescript: TypeScript;
   api: import("typescript/async").API;
@@ -130,9 +128,7 @@ async function closeIfUnused(session: TypeScriptSession) {
   }
 }
 
-/**
- * Makes the next declarations use programs that are created from the current state of the file system.
- */
+// makes the next declarations use programs that are created from the current state of the file system.
 export async function invalidateTypeScript(project: Project) {
   const sessions = [...(sessionsByProject.get(project)?.values() ?? [])];
   sessionsByProject.delete(project);
@@ -144,9 +140,7 @@ export async function invalidateTypeScript(project: Project) {
   );
 }
 
-/**
- * This has to be called at the end of a build, the process can't exit otherwise.
- */
+// this has to be called at the end of a build, the process can't exit otherwise.
 export async function closeTypeScript(project: Project) {
   closedProjects.add(project);
   await invalidateTypeScript(project);

@@ -1,7 +1,7 @@
 import path from "path";
 import normalizePath from "normalize-path";
 import { codeFrameColumns } from "@babel/code-frame";
-import type { Plugin } from "rolldown";
+import { Plugin } from "rolldown";
 import { Package } from "../package";
 import { loadRolldownUtils } from "../native-require";
 

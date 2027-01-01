@@ -1,11 +1,9 @@
 import path from "path";
 
-/**
- * Loads ESM-only packages from our CommonJS output through Node's `require(esm)`.
- *
- * The builtin is read from `process` because Jest replaces `require("module")`
- * with a version that can't load ES modules.
- */
+// loads ESM-only packages from our CommonJS output through Node's `require(esm)`.
+//
+// the builtin is read from `process` because Jest replaces `require("module")`
+// with a version that can't load ES modules.
 export function createNativeRequire(directory: string): NodeRequire {
   const nodeModule: typeof import("module") = (process as any).getBuiltinModule(
     "module"

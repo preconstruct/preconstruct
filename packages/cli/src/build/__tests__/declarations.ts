@@ -393,7 +393,10 @@ test("replaces declaration extensions with their runtime counterparts", async ()
   let dir = await testdir({
     "package.json": JSON.stringify({
       name: "@explicit-dts-extension/repo",
-      preconstruct: { transpiler: "babel", packages: ["packages/pkg-a"] },
+      preconstruct: {
+        transpiler: "babel",
+        packages: ["packages/pkg-a"],
+      },
     }),
     "packages/pkg-a/package.json": JSON.stringify({
       name: "pkg-a",

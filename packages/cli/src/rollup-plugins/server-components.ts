@@ -1,4 +1,4 @@
-import type { Plugin } from "rolldown";
+import { Plugin } from "rolldown";
 import crypto from "crypto";
 import MagicString from "magic-string";
 import normalizePath from "normalize-path";

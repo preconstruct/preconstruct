@@ -1,5 +1,5 @@
 import parseJson from "parse-json";
-import type { Plugin } from "rolldown";
+import { Plugin } from "rolldown";
 
 // Rolldown also creates named exports for the keys of JSON files
 // but only the default export is supported by the JSON modules in other tools.

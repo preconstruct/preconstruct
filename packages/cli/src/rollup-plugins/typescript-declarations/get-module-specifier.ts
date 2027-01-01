@@ -1,4 +1,4 @@
-import type { Node, StringLiteral } from "typescript/ast";
+import { Node, StringLiteral } from "typescript/ast";
 
 export function getModuleSpecifier(
   node: Node,

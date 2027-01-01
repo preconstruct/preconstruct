@@ -32,13 +32,11 @@ export type LineEdit = {
   newLength: number;
 };
 
-/**
- * Moves the generated columns that come after the edits. The generated column is
- * the first field of a segment and it's the only one that is relative to the line,
- * so the rest of every segment stays as it is.
- *
- * The edits have to be sorted by their position.
- */
+// moves the generated columns that come after the edits. The generated column is
+// the first field of a segment and it's the only one that is relative to the line,
+// so the rest of every segment stays as it is.
+//
+// the edits have to be sorted by their position.
 export function applyEditsToMappings(
   mappings: string,
   edits: readonly LineEdit[]

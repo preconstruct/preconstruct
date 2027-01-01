@@ -12,7 +12,6 @@ test("monorepo with root src dir and typescript package", async () => {
         packages: ["src/packages/*"],
       },
     }),
-
     node_modules: {
       kind: "symlink",
       path: repoNodeModules,
