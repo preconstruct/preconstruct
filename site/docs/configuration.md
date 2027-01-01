@@ -329,7 +329,6 @@ Currently, this defaults to `"namespace"`, this will change to `"default"` in th
 - When an inlined package imports something from the `dependencies` or `peerDependencies` of the package that inlines it, that import stays external. Any other package that it imports has to be listed in `inlinedDependencies` too.
 - Packages in your repository are compiled with your Babel config, so they can point `main` at their source, which has to use ES module syntax. If an inlined package is built by Preconstruct as well, its source is used rather than its `dist`.
 - Packages in `node_modules` are inlined without being compiled so they can't contain TypeScript or JSX.
-- CommonJS packages in `node_modules` are converted the same way as in UMD builds, so the same limitations apply. For example, `export * from` a CommonJS package can miss exports.
 - Only code is inlined, types aren't. Building fails if the generated declarations reference an inlined dependency.
 - The builds that are generated depend only on the `imports` field of the package itself. Conditions that are only used by an inlined dependency don't add more builds.
 
