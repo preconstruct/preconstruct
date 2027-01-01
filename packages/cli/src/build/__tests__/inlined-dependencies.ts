@@ -11,8 +11,6 @@ import {
   typescriptFixture,
 } from "../../../test-utils";
 
-jest.setTimeout(30000);
-
 test("private package from the repository", async () => {
   const dir = await testdir({
     "package.json": JSON.stringify({
