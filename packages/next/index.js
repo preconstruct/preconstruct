@@ -32,7 +32,7 @@ module.exports = (nextConfig = {}) => {
       );
     }
     webpackConfig.module.rules.unshift({
-      test: /\/node_modules\/@preconstruct\/hook\/index\.js$/,
+      test: /\/node_modules\/@preconstruct\/hook\/(oxc\/)?index\.js$/,
       use: hookLoader,
     });
 

@@ -11,12 +11,23 @@ let prefix = `🎁 ${chalk.green("?")}`;
 
 type NamedThing = { readonly name: string };
 
+type SelectChoice<Name extends string = string> = {
+  name: Name;
+  message: string;
+};
+
 type PromptOverrides = {
   confirm?: (message: string, pkg: NamedThing) => Promise<boolean>;
   input?: (
     message: string,
     pkg: { name: string },
     defaultAnswer?: string
+  ) => Promise<string>;
+  select?: (
+    message: string,
+    pkg: NamedThing,
+    choices: readonly SelectChoice[],
+    defaultAnswer: string
   ) => Promise<string>;
 };
 
@@ -107,3 +118,34 @@ export let promptInput = (
   pkg: { name: string },
   defaultAnswer?: string
 ) => limit(() => doPromptInput(message, pkg, defaultAnswer));
+
+async function promptForSelect(
+  message: string,
+  pkg: NamedThing,
+  choices: readonly SelectChoice[],
+  defaultAnswer: string
+): Promise<string> {
+  // @ts-ignore
+  let { select } = await enquirer.prompt([
+    {
+      type: "select",
+      name: "select",
+      message,
+      // @ts-ignore
+      prefix: prefix + " " + pkg.name,
+      choices: choices.map((choice) => ({ ...choice })),
+      initial: choices.findIndex((choice) => choice.name === defaultAnswer),
+    },
+  ]);
+  return select;
+}
+
+export let promptSelect = <Name extends string>(
+  message: string,
+  pkg: NamedThing,
+  choices: readonly SelectChoice<Name>[],
+  defaultAnswer: Name
+) =>
+  limit(() =>
+    (overrides.select ?? promptForSelect)(message, pkg, choices, defaultAnswer)
+  ) as Promise<Name>;

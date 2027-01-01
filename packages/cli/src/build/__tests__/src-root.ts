@@ -12,12 +12,6 @@ test("monorepo with root src dir and typescript package", async () => {
         packages: ["src/packages/*"],
       },
     }),
-    ".babelrc": JSON.stringify({
-      presets: [
-        require.resolve("@babel/preset-env"),
-        require.resolve("@babel/preset-typescript"),
-      ],
-    }),
     node_modules: {
       kind: "symlink",
       path: repoNodeModules,
@@ -59,13 +53,11 @@ test("monorepo with root src dir and typescript package", async () => {
     //# sourceMappingURL=data:application/json;charset=utf-8;base64,eyJ2ZXJzaW9uIjozLCJmaWxlIjoibXktcGFja2FnZS5janMuZC50cyIsInNvdXJjZVJvb3QiOiIiLCJzb3VyY2VzIjpbIi4vZGVjbGFyYXRpb25zL3NyYy9pbmRleC5kLnRzIl0sIm5hbWVzIjpbXSwibWFwcGluZ3MiOiJBQUFBIn0=
 
     ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ dist/my-package.cjs.dev.js, dist/my-package.cjs.prod.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
-    'use strict';
-
-    Object.defineProperty(exports, '__esModule', { value: true });
-
-    var index = {};
-
-    exports["default"] = index;
+    "use strict";
+    Object.defineProperty(exports, "__esModule", { value: true });
+    // src/packages/my-package/src/index.ts
+    var src_default = {};
+    exports.default = src_default;
 
     ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ dist/my-package.cjs.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
     'use strict';
@@ -77,9 +69,9 @@ test("monorepo with root src dir and typescript package", async () => {
     }
 
     ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ dist/my-package.esm.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
-    var index = {};
-
-    export { index as default };
+    // src/packages/my-package/src/index.ts
+    var src_default = {};
+    export { src_default as default };
 
   `);
 });

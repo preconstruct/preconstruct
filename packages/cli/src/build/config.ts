@@ -1,6 +1,6 @@
 import { Package } from "../package";
-import { getRollupConfig } from "./rollup";
-import { OutputOptions, RollupOptions } from "rollup";
+import { getRolldownConfig } from "./rolldown";
+import { InputOptions, OutputOptions } from "rolldown";
 import { PKG_JSON_CONFIG_FIELD } from "../constants";
 import { limit, doPromptInput } from "../prompt";
 import path from "path";
@@ -64,14 +64,20 @@ function getGlobal(project: Project, name: string) {
   }
 }
 
-const babelHelperId = /@babel\/runtime(|-corejs[23])\/helpers\//;
+const getCjsOutputOptions = (pkg: Package) => ({
+  format: "cjs" as const,
+  dir: pkg.directory,
+  exports: "named" as const,
+  esModule: true,
+  strict: true,
+  generatedCode: { symbols: false },
+  dynamicImportInCjs:
+    pkg.project.experimentalFlags.keepDynamicImportAsDynamicImportInCommonJS,
+});
 
-const interop = (id: string | null): "auto" | "default" =>
-  id && babelHelperId.test(id) ? "default" : "auto";
-
-export function getRollupConfigs(pkg: Package) {
+export function getRolldownConfigs(pkg: Package) {
   let configs: Array<{
-    config: RollupOptions;
+    config: InputOptions;
     outputs: OutputOptions[];
   }> = umdBuilds(pkg);
 
@@ -79,7 +85,7 @@ export function getRollupConfigs(pkg: Package) {
 
   if (exportsFieldConfig?.conditions.kind === "imports") {
     for (const conditions of exportsFieldConfig.conditions.groups.keys()) {
-      const config = getRollupConfig(
+      const config = getRolldownConfig(
         pkg,
         pkg.entrypoints,
         { kind: "conditions", conditions },
@@ -114,16 +120,13 @@ export function getRollupConfigs(pkg: Package) {
         config,
         outputs: [
           {
-            format: "cjs" as const,
+            ...getCjsOutputOptions(pkg),
             entryFileNames: `[name].${getDistExtensionForConditions(
               conditions
             )}`,
             chunkFileNames: `dist/[name]-[hash].${getDistExtensionForConditions(
               conditions
             )}`,
-            dir: pkg.directory,
-            exports: "named" as const,
-            interop,
           },
           {
             format: "es" as const,
@@ -143,7 +146,7 @@ export function getRollupConfigs(pkg: Package) {
 
   let hasModuleField = pkg.entrypoints[0].json.module !== undefined;
   configs.push({
-    config: getRollupConfig(
+    config: getRolldownConfig(
       pkg,
       pkg.entrypoints,
       { kind: "node-dev" },
@@ -158,12 +161,9 @@ export function getRollupConfigs(pkg: Package) {
     ),
     outputs: [
       {
-        format: "cjs" as const,
+        ...getCjsOutputOptions(pkg),
         entryFileNames: "[name].cjs.dev.js",
         chunkFileNames: "dist/[name]-[hash].cjs.dev.js",
-        dir: pkg.directory,
-        exports: "named" as const,
-        interop,
       },
       ...(hasModuleField
         ? [
@@ -179,7 +179,7 @@ export function getRollupConfigs(pkg: Package) {
   });
 
   configs.push({
-    config: getRollupConfig(
+    config: getRolldownConfig(
       pkg,
       pkg.entrypoints,
       { kind: "node-prod" },
@@ -187,12 +187,9 @@ export function getRollupConfigs(pkg: Package) {
     ),
     outputs: [
       {
-        format: "cjs",
+        ...getCjsOutputOptions(pkg),
         entryFileNames: "[name].cjs.prod.js",
         chunkFileNames: "dist/[name]-[hash].cjs.prod.js",
-        dir: pkg.directory,
-        exports: "named",
-        interop,
       },
     ],
   });
@@ -201,7 +198,7 @@ export function getRollupConfigs(pkg: Package) {
 
   if (hasBrowserField) {
     configs.push({
-      config: getRollupConfig(
+      config: getRolldownConfig(
         pkg,
         pkg.entrypoints,
         { kind: "browser" },
@@ -209,14 +206,11 @@ export function getRollupConfigs(pkg: Package) {
       ),
       outputs: [
         !exportsFieldConfig && {
-          format: "cjs" as const,
+          ...getCjsOutputOptions(pkg),
           entryFileNames: `[name].${getDistExtension("browser-cjs")}`,
           chunkFileNames: `dist/[name]-[hash].${getDistExtension(
             "browser-cjs"
           )}`,
-          dir: pkg.directory,
-          exports: "named" as const,
-          interop,
         },
         hasModuleField && {
           format: "es" as const,
@@ -238,7 +232,7 @@ export function getRollupConfigs(pkg: Package) {
     exportsFieldConfig?.conditions.envs.has("worker")
   ) {
     configs.push({
-      config: getRollupConfig(
+      config: getRolldownConfig(
         pkg,
         pkg.entrypoints,
         { kind: "worker" },
@@ -261,7 +255,7 @@ export function getRollupConfigs(pkg: Package) {
 function umdBuilds(
   pkg: Package
 ): Array<{
-  config: RollupOptions;
+  config: InputOptions;
   outputs: OutputOptions[];
 }> {
   // umd builds are a bit special
@@ -270,7 +264,7 @@ function umdBuilds(
   if (pkg.entrypoints[0].json["umd:main"] !== undefined)
     return pkg.entrypoints.map((entrypoint) => {
       return {
-        config: getRollupConfig(pkg, [entrypoint], { kind: "umd" }, () => {}),
+        config: getRolldownConfig(pkg, [entrypoint], { kind: "umd" }, () => {}),
         outputs: [
           {
             format: "umd" as const,
@@ -278,7 +272,20 @@ function umdBuilds(
             entryFileNames: `[name].${getDistExtension("umd")}`,
             name: entrypoint.json.preconstruct.umdName as string,
             dir: pkg.directory,
-            interop,
+            strict: true,
+            esModule: true,
+            generatedCode: { symbols: false },
+            codeSplitting: false,
+            // the minifier can't know what the Babel config targets,
+            // so it shouldn't introduce syntax that's newer than what is always required
+            minify:
+              pkg.project.transpiler === "babel"
+                ? {
+                    compress: { target: "es2015" },
+                    mangle: true,
+                    codegen: true,
+                  }
+                : true,
             globals: (name: string) => {
               if (name === (entrypoint.json.preconstruct.umdName as string)) {
                 return name;

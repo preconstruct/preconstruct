@@ -22,6 +22,7 @@ import {
 } from "./utils";
 import normalizePath from "normalize-path";
 import { parseImportsField } from "./imports";
+import { OxcOptions, parseOxcOptions } from "./transpiler";
 import { CONFIGURATION_DEFAULT_TSCONFIG } from "./constants";
 
 function getFieldsUsedInEntrypoints(
@@ -158,6 +159,7 @@ export class Package extends Item<{
       envConditions?: EnvCondition[];
     };
     tsconfig?: string;
+    oxc?: JSONValue;
     entrypoints?: JSONValue;
   };
   exports?: Record<string, ExportsConditions | string>;
@@ -170,6 +172,16 @@ export class Package extends Item<{
 
   get configTsconfig(): string {
     return this.json.preconstruct?.tsconfig ?? CONFIGURATION_DEFAULT_TSCONFIG;
+  }
+
+  get oxcOptions(): OxcOptions {
+    if (this.directory === this.project.directory) {
+      return this.project.oxcOptions;
+    }
+    return {
+      ...this.project.oxcOptions,
+      ...parseOxcOptions(this.json.preconstruct.oxc, this.name),
+    };
   }
 
   get configEntrypoints(): Array<string> {

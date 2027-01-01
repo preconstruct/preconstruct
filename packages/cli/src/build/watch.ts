@@ -1,27 +1,22 @@
 import { Project } from "../project";
 import { Package } from "../package";
-import { watch } from "rollup";
 import chalk from "chalk";
-import path from "path";
 import ms from "ms";
-import { getRollupConfigs } from "./config";
+import { getRolldownConfigs } from "./config";
 import { success, info } from "../logger";
 import { successes } from "../messages";
 import { createWorker } from "../worker-client";
 import { validateProject } from "../validate";
-import { cleanProjectBeforeBuild } from "./utils";
-
-function relativePath(id: string) {
-  return path.relative(process.cwd(), id);
-}
+import { cleanProjectBeforeBuild, isPromise, unwrapBuildError } from "./utils";
+import { loadRolldown } from "../native-require";
 
 async function watchPackage(pkg: Package) {
-  const _configs = getRollupConfigs(pkg);
+  const _configs = getRolldownConfigs(pkg);
 
   let configs = _configs.map((config) => {
     return { ...config.config, output: config.outputs };
   });
-  const watcher = watch(configs);
+  const watcher = loadRolldown().watch(configs);
   let reject: (reason?: unknown) => void;
   let errPromise = new Promise((resolve, _reject) => {
     reject = _reject;
@@ -30,52 +25,34 @@ async function watchPackage(pkg: Package) {
   let startPromise = new Promise((resolve) => {
     startResolve = resolve;
   });
+  let startTime = Date.now();
   watcher.on("event", (event) => {
-    // https://github.com/rollup/rollup/blob/aed954e4e6e8beabd47268916ff0955fbb20682d/bin/src/run/watch.ts#L71-L115
     switch (event.code) {
       case "ERROR": {
+        event.result.close();
+        watcher.close();
         reject(event.error);
         break;
       }
 
       case "START":
+        startTime = Date.now();
+        info("building bundles...", pkg.name);
         startResolve();
         break;
 
-      case "BUNDLE_START": {
-        info(
-          chalk.cyan(
-            `bundles ${chalk.bold(
-              typeof event.input === "string"
-                ? relativePath(event.input)
-                : Array.isArray(event.input)
-                ? event.input.map(relativePath).join(", ")
-                : event.input === undefined
-                ? ""
-                : Object.values(event.input)
-                    // @ts-ignore
-                    .map(relativePath)
-                    .join(", ")
-            )} → ${chalk.bold(event.output.map(relativePath).join(", "))}...`
-          ),
-          pkg.name
-        );
-        break;
-      }
-
       case "BUNDLE_END": {
-        info(
-          chalk.green(
-            `created ${chalk.bold(
-              event.output.map(relativePath).join(", ")
-            )} in ${chalk.bold(ms(event.duration))}`
-          ),
-          pkg.name
-        );
+        event.result.close();
         break;
       }
 
       case "END": {
+        info(
+          chalk.green(
+            `built bundles in ${chalk.bold(ms(Date.now() - startTime))}`
+          ),
+          pkg.name
+        );
         info("waiting for changes...", pkg.name);
       }
     }
@@ -94,8 +71,9 @@ async function retryableWatch(
       getPromises({ start });
     }
     await error;
-  } catch (err) {
-    if (err instanceof Promise) {
+  } catch (error) {
+    const err = unwrapBuildError(error, pkg.name);
+    if (isPromise(err)) {
       await err;
       await retryableWatch(pkg, getPromises, depth + 1);
       return;

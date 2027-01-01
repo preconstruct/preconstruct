@@ -13,7 +13,7 @@ sidebar_position: 0
 - CLI helps walk you through set-up and making changes to your configs
 - Works with different kinds of JS monorepos
 - Also works for single package repos!
-- Builds your code with rollup
+- Builds your code with [Rolldown](https://rolldown.rs)
 
 ## Getting Started {#getting-started}
 
@@ -28,7 +28,7 @@ If you're in a monorepo, you should also run `yarn preconstruct dev` and add it 
 
 ## Publishing packages {#publishing-packages}
 
-Before you publish packages to npm, run `preconstruct build`. Preconstruct will use your Babel config and build flat bundles so make sure to [configure Babel](/guides/configuring-babel) with the transforms you want.
+Before you publish packages to npm, run `preconstruct build`. Preconstruct will compile your code with [Oxc](/configuration#oxc) and build flat bundles, so make sure to set the [`target`](/configuration#oxc-target) you want. You can also [use Babel](/guides/configuring-babel) to compile your code.
 
 > We strongly recommend making a single script in your package.json that runs both build and publish, to stop broken publishes, such as `"release": "preconstruct build && yarn publish:packages`. If you're in a single-package repo, you could also run `preconstruct build` in a `prepare` or `prepublishOnly` script.
 

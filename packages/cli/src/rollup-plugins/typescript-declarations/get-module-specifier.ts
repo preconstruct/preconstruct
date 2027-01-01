@@ -1,28 +1,29 @@
+import { Node, StringLiteral } from "typescript/ast";
+
 export function getModuleSpecifier(
-  node: import("typescript").Node,
-  typescript: typeof import("typescript")
-) {
+  node: Node,
+  is: typeof import("typescript/ast/is")
+): StringLiteral | undefined {
   // import/export { x } from "x"
-  const isImportDeclaration = typescript.isImportDeclaration(node);
   if (
-    (isImportDeclaration || typescript.isExportDeclaration(node)) &&
+    (is.isImportDeclaration(node) || is.isExportDeclaration(node)) &&
     node.moduleSpecifier !== undefined &&
-    typescript.isStringLiteral(node.moduleSpecifier)
+    is.isStringLiteral(node.moduleSpecifier)
   ) {
     return node.moduleSpecifier;
   }
   // type x = import('a').Blah
   if (
-    typescript.isImportTypeNode(node) &&
-    typescript.isLiteralTypeNode(node.argument) &&
-    typescript.isStringLiteral(node.argument.literal)
+    is.isImportTypeNode(node) &&
+    is.isLiteralTypeNode(node.argument) &&
+    is.isStringLiteral(node.argument.literal)
   ) {
     return node.argument.literal;
   }
   // import x = require("x")
   if (
-    typescript.isExternalModuleReference(node) &&
-    typescript.isStringLiteral(node.expression)
+    is.isExternalModuleReference(node) &&
+    is.isStringLiteral(node.expression)
   ) {
     return node.expression;
   }

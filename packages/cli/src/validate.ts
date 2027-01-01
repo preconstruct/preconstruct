@@ -8,6 +8,7 @@ import * as logger from "./logger";
 import equal from "fast-deep-equal";
 import { validatePackage } from "./validate-package";
 import chalk from "chalk";
+import { findUnhandledBabelConfig, parseOxcOptions } from "./transpiler";
 
 // this doesn't offer to fix anything
 // just does validation
@@ -141,8 +142,62 @@ export const EXPERIMENTAL_FLAGS = new Set([
   "checkTypeDependencies",
 ]);
 
+type TranspilerSettings = Pick<
+  Project["json"]["preconstruct"],
+  "transpiler" | "oxc" | "typescript"
+>;
+
+function validateTranspilerSettings(project: Project): FatalError[] {
+  const fatalErrors: FatalError[] = [];
+  const validate = (validator: () => void) => {
+    try {
+      validator();
+    } catch (err) {
+      if (!(err instanceof FatalError)) {
+        throw err;
+      }
+      fatalErrors.push(err);
+    }
+  };
+
+  validate(() => {
+    const babelConfig = findUnhandledBabelConfig(project);
+    if (babelConfig !== undefined) {
+      throw new FixableError(
+        errors.babelConfigWithoutTranspiler(babelConfig),
+        project.name
+      );
+    }
+  });
+  validate(() => project.typescriptPackage);
+
+  for (const item of [
+    project,
+    ...project.packages.filter((pkg) => pkg.path !== project.path),
+  ]) {
+    const config: TranspilerSettings = item.json.preconstruct;
+    if (item !== project) {
+      for (const field of ["transpiler", "typescript"] as const) {
+        if (config[field] !== undefined) {
+          fatalErrors.push(
+            new FatalError(errors.projectLevelOnly(field), item.name)
+          );
+        }
+      }
+    }
+    if (config.oxc === undefined) {
+      continue;
+    }
+    validate(() => parseOxcOptions(config.oxc, item.name));
+    if (project.json.preconstruct.transpiler === "babel") {
+      fatalErrors.push(new FatalError(errors.oxcOptionsWithBabel, item.name));
+    }
+  }
+  return fatalErrors;
+}
+
 export function validateProject(project: Project, log = false) {
-  let errors: FatalError[] = [];
+  let errors: FatalError[] = validateTranspilerSettings(project);
   if (project.json.preconstruct.___experimentalFlags_WILL_CHANGE_IN_PATCH) {
     Object.keys(
       project.json.preconstruct.___experimentalFlags_WILL_CHANGE_IN_PATCH

@@ -9,6 +9,7 @@ import {
 } from "./validate";
 import { BatchError, FatalError } from "./errors";
 import { Package } from "./package";
+import { chooseTranspilerIfNeeded } from "./transpiler";
 import { setFieldInOrder, exportsField } from "./utils";
 
 let keys: <Obj>(obj: Obj) => (keyof Obj)[] = Object.keys;
@@ -115,11 +116,15 @@ export default async function fix(directory: string) {
         delete (project.json.preconstruct as any)
           .___experimentalFlags_WILL_CHANGE_IN_PATCH;
       }
-      await project.save();
     }
     if (errors.length) {
+      await project.save();
       throw new BatchError(errors);
     }
+  }
+
+  if (await chooseTranspilerIfNeeded(project)) {
+    didModifyProject = true;
   }
 
   const updaters = await Promise.all(project.packages.map(fixPackage));
@@ -127,6 +132,11 @@ export default async function fix(directory: string) {
   const didModifyPackages = (await Promise.all(updaters.map((x) => x()))).some(
     (x) => x
   );
+
+  // a package at the root shares its package.json with the project so it's already saved
+  if (!project.packages.some((pkg) => pkg.path === project.path)) {
+    await project.save();
+  }
 
   logger.success(
     didModifyProject || didModifyPackages

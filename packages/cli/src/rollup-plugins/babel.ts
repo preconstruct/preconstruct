@@ -1,25 +1,19 @@
 import { getWorker } from "../worker-client";
-import { AcornNode, Plugin } from "rollup";
+import { Plugin } from "rolldown";
 import QuickLRU from "quick-lru";
 import resolveFrom from "resolve-from";
 import semver from "semver";
 
 const lru = new QuickLRU<
   string,
-  { code: string; promise: Promise<{ code: string; map: any; ast: AcornNode }> }
+  { code: string; promise: Promise<{ code: string; map: any }> }
 >({
   maxSize: 1000,
 });
 
 let extensionRegex = /\.[tj]sx?$/;
 
-let externalHelpersCache = new Map<
-  string,
-  {
-    ast: AcornNode;
-    code: string;
-  }
->();
+let externalHelpersCache = new Map<string, string>();
 
 const resolvedBabelCore = require.resolve("@babel/core");
 
@@ -111,8 +105,8 @@ let rollupPluginBabel = ({
       if (helperName === id) {
         return null;
       }
-      let helpersSourceDescription = externalHelpersCache.get(helperName);
-      if (helpersSourceDescription === undefined) {
+      let helperCode = externalHelpersCache.get(helperName);
+      if (helperCode === undefined) {
         const result = babelHelpers.get(
           helperName,
           undefined,
@@ -145,13 +139,10 @@ let rollupPluginBabel = ({
             .join("\n")}\n${helpers}\n export { _${helperName} as default };`;
         }
 
-        helpersSourceDescription = {
-          ast: this.parse(helpers, undefined),
-          code: helpers,
-        };
-        externalHelpersCache.set(helperName, helpersSourceDescription);
+        helperCode = helpers;
+        externalHelpersCache.set(helperName, helperCode);
       }
-      return helpersSourceDescription;
+      return { code: helperCode, moduleType: "js" };
     },
     transform(code, filename) {
       if (
@@ -162,42 +153,23 @@ let rollupPluginBabel = ({
       ) {
         return null;
       }
-      if (lru.has(filename)) {
-        let cachedResult = lru.get(filename)!;
-        if (code === cachedResult.code) {
-          return cachedResult.promise.then((result) => {
-            const ast = JSON.parse(JSON.stringify(result.ast));
-            return {
-              code: result.code,
-              map: result.map,
-              ast,
-              meta: {
-                babel: { ast, codeAtBabelTime: result.code },
-              },
-            };
-          });
-        }
+      const toResult = (result: { code: string; map: any }) => ({
+        ...result,
+        // the output of Babel shouldn't be treated as TypeScript just because of the extension
+        moduleType: "js" as const,
+      });
+      const cached = lru.get(filename);
+      if (cached !== undefined && cached.code === code) {
+        return cached.promise.then(toResult);
       }
-      let promise = getWorker()
+      const promise = getWorker()
         .transformBabel(code, cwd, filename)
-        .then((x) => {
+        .then((result) => {
           reportTransformedFile(filename);
-          const ast = this.parse(x.code!, undefined);
-          return {
-            code: x.code,
-            ast: JSON.parse(
-              JSON.stringify(ast, (_, value) =>
-                typeof value === "bigint" ? null : value
-              )
-            ),
-            map: x.map,
-            meta: {
-              babel: { ast, codeAtBabelTime: x.code },
-            },
-          };
+          return result;
         });
       lru.set(filename, { code, promise });
-      return promise;
+      return promise.then(toResult);
     },
   };
 };

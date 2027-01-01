@@ -90,6 +90,7 @@ test("all the build types", async () => {
         "./dist/all-the-build-types.esm.js":
           "./dist/all-the-build-types.browser.esm.js",
       },
+      preconstruct: { transpiler: "babel" },
     }),
     "src/index.js": js`
       export default "some cool thing";
@@ -173,6 +174,7 @@ test("source maps work", async () => {
         "@babel/preset-env": "^7.4.3",
         "@babel/runtime": "^7.4.3",
       },
+      preconstruct: { transpiler: "babel" },
     }),
     ".babelrc": JSON.stringify({
       presets: [require.resolve("@babel/preset-env")],
@@ -375,6 +377,7 @@ test(".d.ts file with default export", async () => {
       dependencies: {
         typescript: "^3.4.5",
       },
+      preconstruct: { transpiler: "babel" },
     }),
     "tsconfig.json": JSON.stringify({
       compilerOptions: {
@@ -626,12 +629,12 @@ test("imports conditions", async () => {
     // it's lets you import your source files by importing this entrypoint
     // as you would import it if it was built with preconstruct build
     // this file is slightly different to some others though
-    // it has a require hook which compiles your code with Babel
-    // this means that you don't have to set up @babel/register or anything like that
+    // it has a require hook which compiles your code with Oxc
+    // this means that you don't have to set up a require hook or anything like that
     // but you can still require this module and it'll be compiled
 
     // this bit of code imports the require hook and registers it
-    let unregister = require("<maybe-relative-from-testdir-to-preconstruct-dir>/packages/hook").___internalHook(typeof __dirname === 'undefined' ? undefined : __dirname, "..", "..");
+    let unregister = require("<maybe-relative-from-testdir-to-preconstruct-dir>/packages/hook/oxc").___internalHook(typeof __dirname === 'undefined' ? undefined : __dirname, "..", "..", false, {"target":"esnext"});
 
     // this re-exports the source file
     module.exports = require("../src/index.js");
@@ -666,9 +669,6 @@ test("dev command entrypoint", async () => {
     "something/package.json": JSON.stringify({
       main: "dist/pkg-something.cjs.js",
       module: "dist/pkg-something.esm.js",
-    }),
-    ".babelrc": JSON.stringify({
-      presets: [require.resolve("@babel/preset-typescript")],
     }),
     "src/something.ts": js`
       const a: string = "message from something";
@@ -846,7 +846,6 @@ test("type: module running", async () => {
 test(".d.ts", async () => {
   let tmpPath = await testdir({
     "tsconfig.json": typescriptFixture["tsconfig.json"],
-    ".babelrc": typescriptFixture[".babelrc"],
     node_modules: typescriptFixture.node_modules,
     "package.json": JSON.stringify({
       name: "pkg",

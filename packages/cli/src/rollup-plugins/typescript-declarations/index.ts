@@ -1,6 +1,6 @@
 import path from "path";
 import { FatalError } from "../../errors";
-import { Plugin } from "rollup";
+import { Plugin } from "rolldown";
 import fs from "fs-extra";
 import { Package } from "../../package";
 import {
@@ -11,17 +11,89 @@ import {
 } from "../../utils";
 import normalizePath from "normalize-path";
 import {
-  getProgram,
-  loadTypeScript,
+  EmittedDeclarationOutput,
   overwriteDeclarationMapSourceRoot,
+  withProgram,
 } from "./common";
 import { getDeclarationsWithImportedModuleSpecifiersReplacing } from "./get-declarations-with-imported-module-specifiers-replacing";
+import { invalidateTypeScript, withTypeScriptSession } from "./load-typescript";
+
+export { closeTypeScript } from "./load-typescript";
 
 export let isTsPath = (source: string) => /\.tsx?/.test(source);
+
+function getDeclarations(
+  pkg: Package
+): Promise<{
+  declarations: EmittedDeclarationOutput[];
+  entrypointSourceToTypeScriptSource: ReadonlyMap<string, string>;
+}> {
+  return withTypeScriptSession(pkg, (session) =>
+    withProgram(session, pkg, async (loadedProgram) => {
+      const normalizedDirname = normalizePath(pkg.directory);
+      const moduleResolver = await session.api.createModuleResolver(
+        loadedProgram.options
+      );
+      try {
+        // the program can't be asked about resolved modules because it doesn't know about
+        // the imports that only exist in the emitted declarations
+        const resolveModule = async (
+          moduleName: string,
+          containingDirectory: string
+        ) =>
+          (
+            await moduleResolver.resolveModuleName(
+              moduleName,
+              containingDirectory
+            )
+          ).resolvedModule;
+
+        const entrypointSourceToTypeScriptSource = new Map(
+          await Promise.all(
+            pkg.entrypoints.map(
+              async ({ source }): Promise<[string, string]> => {
+                const resolvedModule = await resolveModule(
+                  normalizePath(
+                    path.join(
+                      path.dirname(source),
+                      path.basename(source, path.extname(source))
+                    )
+                  ),
+                  normalizedDirname
+                );
+                if (!resolvedModule) {
+                  throw new Error(
+                    "This is an internal error, please open an issue if you see this: ts could not resolve module"
+                  );
+                }
+                return [normalizePath(source), resolvedModule.resolvedFileName];
+              }
+            )
+          )
+        );
+
+        const declarations = await getDeclarationsWithImportedModuleSpecifiersReplacing(
+          session,
+          loadedProgram,
+          normalizedDirname,
+          pkg,
+          resolveModule,
+          [...entrypointSourceToTypeScriptSource.values()]
+        );
+        return { declarations, entrypointSourceToTypeScriptSource };
+      } finally {
+        await moduleResolver.dispose();
+      }
+    })
+  );
+}
 
 export default function typescriptDeclarations(pkg: Package): Plugin {
   return {
     name: "typescript-declarations",
+    async watchChange() {
+      await invalidateTypeScript(pkg.project);
+    },
     async generateBundle(opts, bundle) {
       if (opts.format !== "cjs" && !pkg.isTypeModule()) return;
       // we want do a naive check first and go into
@@ -48,65 +120,10 @@ export default function typescriptDeclarations(pkg: Package): Plugin {
         }
       }
 
-      const typescript = loadTypeScript(
-        pkg.directory,
-        pkg.project.directory,
-        pkg.name
-      );
-
-      const { program, options } = await getProgram(
-        pkg.directory,
-        pkg.name,
-        typescript,
-        pkg.configTsconfig
-      );
-
-      let normalizedDirname = normalizePath(pkg.directory);
-
-      let moduleResolutionCache = typescript.createModuleResolutionCache(
-        normalizedDirname,
-        (x) => x,
-        options
-      );
-
-      const resolveModule = (moduleName: string, containingFile: string) => {
-        let { resolvedModule } = typescript.resolveModuleName(
-          moduleName,
-          containingFile,
-          options,
-          typescript.sys,
-          moduleResolutionCache
-        );
-        return resolvedModule;
-      };
-
-      const entrypointSourceToTypeScriptSource: ReadonlyMap<
-        string,
-        string
-      > = new Map(
-        pkg.entrypoints.map((entrypoint) => {
-          const x = entrypoint.source;
-          let resolvedModule = resolveModule(
-            path.join(path.dirname(x), path.basename(x, path.extname(x))),
-            pkg.directory
-          );
-          if (!resolvedModule) {
-            throw new Error(
-              "This is an internal error, please open an issue if you see this: ts could not resolve module"
-            );
-          }
-          return [normalizePath(x), resolvedModule.resolvedFileName];
-        })
-      );
-
-      const declarations = getDeclarationsWithImportedModuleSpecifiersReplacing(
-        typescript,
-        program,
-        normalizedDirname,
-        pkg,
-        resolveModule,
-        [...entrypointSourceToTypeScriptSource.values()]
-      );
+      const {
+        declarations,
+        entrypointSourceToTypeScriptSource,
+      } = await getDeclarations(pkg);
 
       let srcFilenameToDtsFilenameMap = new Map<string, string>();
 

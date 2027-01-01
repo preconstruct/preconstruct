@@ -9,7 +9,7 @@
 - CLI helps walk you through set-up and making changes to your configs
 - Works with different kinds of JS monorepos
 - Also works for single package repos!
-- Builds your code with rollup
+- Builds your code with Rolldown
 
 ## Getting Started
 
@@ -24,7 +24,7 @@ If you're in a monorepo, you should also run `pnpm preconstruct dev` and add it 
 
 ## Publishing packages
 
-Before you publish packages to npm, run `preconstruct build`. reconstruct will use your Babel config and build flat bundles so make sure to [configure Babel](/guides/configuring-babel) with the transforms you want.
+Before you publish packages to npm, run `preconstruct build`. Preconstruct will compile your code with Oxc, or with Babel if you [choose to use your Babel config](/guides/configuring-babel), and build flat bundles.
 
 > We strongly recomment making a single script in your package.json that runs both build and publish, to stop broken publishes, such as `"release": "preconstruct build && pnpm publish:packages`. If you're in a single-package repo, you could also run `preconstruct build` in a `prepare` or `prepublishOnly` script.
 
@@ -42,7 +42,8 @@ There are a number of tasks that become easier with preconstruct that lie slight
 # Thanks/Inspiration
 
 - [microbundle](https://github.com/developit/microbundle) was a huge inspiration for this! ❤️
-- [rollup](https://rollupjs.org) - rollup has done the really hard stuff that makes preconstruct possible!
+- [Rolldown](https://rolldown.rs) - Rolldown does the really hard stuff that makes preconstruct possible!
+- [rollup](https://rollupjs.org) - rollup is what Rolldown's API is based on and what preconstruct was originally built on!
 - [bolt](https://github.com/boltpkg/bolt) - lots of utils and things in this project were inspired by things in bolt
 - [Kye Hohenberger](https://github.com/tkh44) for thinking of the name preconstruct
 - Too many awesome people to name at [Thinkmill](https://thinkmill.com.au) who have given so much great feedback to make Preconstruct better and Thinkmill for sponsoring the development of Preconstruct 💝

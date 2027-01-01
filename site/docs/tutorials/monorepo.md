@@ -78,7 +78,7 @@ We're going to add it to a postinstall script so that yarn will run it after pac
   "private": true,
   "workspaces": ["packages/*"],
   "dependencies": {
-    "@preconstruct/cli": "^2.8.1"
+    "@preconstruct/cli": "^3.0.0"
   },
   "preconstruct": {
     "packages": ["packages/*"]
@@ -89,26 +89,21 @@ We're going to add it to a postinstall script so that yarn will run it after pac
 }
 ```
 
-### Adding Babel {#adding-babel}
+### Choosing which syntax to output {#choosing-which-syntax-to-output}
 
-We'll also want to add Babel so that we can use modern features when writing our code but consumers don't have problems using it like the building your first package tutorial.
+We'll also want to set a `target` so that we can use modern features when writing our code but consumers don't have problems using it, like in the building your first package tutorial. We only have to do this once in the package.json at the root because it applies to all of our packages.
 
-We're going to install `@babel/core` and `@babel/preset-env` and add it our Babel config.
-
-```bash
-yarn add -W @babel/core @babel/preset-env
+```json
+{
+  "preconstruct": {
+    "packages": ["packages/*"],
+    "oxc": {
+      "target": "es2018"
+    }
+  }
+}
 ```
 
-`babel.config.js`
-
-```jsx
-module.exports = {
-  presets: ["@babel/preset-env"],
-};
-```
-
-If you'd like to use TypeScript, read the [Building TypeScript packages guide](/guides/building-typescript-packages). You'll want to _add_ `@babel/preset-typescript` to the `presets` array.
-
-> Curious about why we're using a babel.config.js file here instead of a .babelrc file? Read the [Configuring Babel guide](/guides/configuring-babel)
+If you'd like to use TypeScript, read the [Building TypeScript packages guide](/guides/building-typescript-packages). If you'd rather compile your code with Babel, read the [Configuring Babel guide](/guides/configuring-babel).
 
 Now we can run `preconstruct build` to build our packages. 🎉
