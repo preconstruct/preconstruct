@@ -100,6 +100,13 @@ export let getRollupConfig = (
   const hasInlinedDependencies =
     options.kind !== "umd" && pkg.inlinedDependencies.length > 0;
   const loadsDependencies = options.kind === "umd" || hasInlinedDependencies;
+  const exportConditions =
+    options.kind === "conditions"
+      ? options.conditions
+      : hasInlinedDependencies &&
+        (options.kind === "browser" || options.kind === "worker")
+      ? [options.kind]
+      : undefined;
 
   let warnings = new Set<string>();
   const isDefaultConditionsBuild =
@@ -197,17 +204,11 @@ export let getRollupConfig = (
         }),
       resolve({
         extensions: EXTENSIONS,
-        exportConditions:
-          options.kind === "conditions"
-            ? options.conditions
-            : hasInlinedDependencies &&
-              (options.kind === "browser" || options.kind === "worker")
-            ? [options.kind]
-            : undefined,
+        exportConditions,
         // this browser flag only makes a difference in builds that load dependencies
         browser:
           options.kind === "umd" ||
-          (hasInlinedDependencies && options.kind === "browser"),
+          (hasInlinedDependencies && !!exportConditions?.includes("browser")),
         moduleDirectories: loadsDependencies ? ["node_modules"] : [],
       }),
       options.kind === "umd" && inlineProcessEnvNodeEnv({ sourceMap: true }),

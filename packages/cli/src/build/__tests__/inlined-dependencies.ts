@@ -538,6 +538,110 @@ test("package with a browser field", async () => {
   `);
 });
 
+test("package with a browser field and imports conditions", async () => {
+  const dir = await testdir({
+    "package.json": JSON.stringify({
+      name: "pkg",
+      main: "dist/pkg.cjs.js",
+      module: "dist/pkg.esm.js",
+      exports: {
+        ".": {
+          types: "./dist/pkg.cjs.js",
+          browser: {
+            module: "./dist/pkg.browser.esm.js",
+            default: "./dist/pkg.browser.cjs.js",
+          },
+          module: "./dist/pkg.esm.js",
+          default: "./dist/pkg.cjs.js",
+        },
+        "./package.json": "./package.json",
+      },
+      imports: {
+        "#own": {
+          browser: "./src/browser.js",
+          default: "./src/default.js",
+        },
+      },
+      devDependencies: {
+        lib: "1.0.0",
+      },
+      preconstruct: {
+        exports: true,
+        inlinedDependencies: ["lib"],
+        ___experimentalFlags_WILL_CHANGE_IN_PATCH: {
+          importsConditions: true,
+        },
+      },
+    }),
+    "src/index.js": js`
+      export { own } from "#own";
+      export { name } from "lib";
+    `,
+    "src/browser.js": js`
+      export const own = "browser";
+    `,
+    "src/default.js": js`
+      export const own = "default";
+    `,
+    "node_modules/lib/package.json": JSON.stringify({
+      name: "lib",
+      browser: {
+        "./node.js": "./browser.js",
+      },
+    }),
+    "node_modules/lib/index.js": js`
+      export { name } from "./node.js";
+    `,
+    "node_modules/lib/node.js": js`
+      export const name = "lib node";
+    `,
+    "node_modules/lib/browser.js": js`
+      export const name = "lib browser";
+    `,
+  });
+  await build(dir);
+  expect(await getDist(dir)).toMatchInlineSnapshot(`
+    ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ dist/pkg.browser.cjs.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
+    'use strict';
+
+    Object.defineProperty(exports, '__esModule', { value: true });
+
+    const own = "browser";
+
+    const name = "lib browser";
+
+    exports.name = name;
+    exports.own = own;
+
+    ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ dist/pkg.browser.esm.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
+    const own = "browser";
+
+    const name = "lib browser";
+
+    export { name, own };
+
+    ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ dist/pkg.cjs.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
+    'use strict';
+
+    Object.defineProperty(exports, '__esModule', { value: true });
+
+    const own = "default";
+
+    const name = "lib node";
+
+    exports.name = name;
+    exports.own = own;
+
+    ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ dist/pkg.esm.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
+    const own = "default";
+
+    const name = "lib node";
+
+    export { name, own };
+
+  `);
+});
+
 test("package using conditions in exports that the importing package builds for", async () => {
   const dir = await testdir({
     "package.json": JSON.stringify({
@@ -1229,7 +1333,7 @@ test("required dependency of an inlined package that is not listed", async () =>
   );
 });
 
-test("package resolvable but not in deps or inlinedDependencies", async () => {
+test("package imported by source files that is not listed", async () => {
   const dir = await testdir({
     "package.json": JSON.stringify({
       name: "pkg",
