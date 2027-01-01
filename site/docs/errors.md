@@ -16,7 +16,7 @@ Preconstruct requires that all packages that are imported by a package be specif
 
 If the package should be bundled instead, add it to `devDependencies` and to [`preconstruct.inlinedDependencies`](/configuration#inlined-dependencies). This also applies to packages that are imported by an inlined dependency, they're never inlined silently.
 
-## "{import}" is imported by "{path}" but it could not be resolved, make sure that the package is installed and that it exports this {#inlined-dependency-could-not-be-resolved}
+## "{import}" is imported by "{path}" but it could not be resolved, make sure that "{package}" is installed and that "{import}" is one of its entrypoints {#inlined-dependency-could-not-be-resolved}
 
 The package is in [`preconstruct.inlinedDependencies`](/configuration#inlined-dependencies) but it isn't installed or the imported file doesn't exist in it. If the package has an `exports` field, make sure that it includes what's being imported.
 

@@ -33,20 +33,20 @@ export function resolveErrorsPlugin(
       ) {
         const isPackageImport =
           !/^[.#]/.test(source) && !path.isAbsolute(source);
-        const isListed =
-          isPackageImport &&
-          getInlinedDependencyName(pkg, source) !== undefined;
-        if (resolved === null && isListed) {
+        const inlinedDependency = isPackageImport
+          ? getInlinedDependencyName(pkg, source)
+          : undefined;
+        if (resolved === null && inlinedDependency !== undefined) {
           warnings.add(
             `"${source}" is imported by "${normalizePath(
               path.relative(pkg.directory, importer!)
-            )}" but it could not be resolved, make sure that the package is installed and that it exports this`
+            )}" but it could not be resolved, make sure that "${inlinedDependency}" is installed and that "${source}" is one of its entrypoints`
           );
           return false;
         }
         if (resolved !== null && !isOwnModule(resolved.id)) {
           if (
-            isListed ||
+            inlinedDependency !== undefined ||
             // packages in the project are aliased to the absolute paths of their source
             path.isAbsolute(source) ||
             (!isPackageImport && importer && !isOwnModule(importer))

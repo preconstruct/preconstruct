@@ -461,7 +461,7 @@ describe("resolution errors", () => {
     "package that isn't installed": [
       inlined("lib"),
       {},
-      '"lib" is imported by "src/index.js" but it could not be resolved, make sure that the package is installed and that it exports this',
+      '"lib" is imported by "src/index.js" but it could not be resolved, make sure that "lib" is installed and that "lib" is one of its entrypoints',
     ],
     "relative import of an inlined package": [
       inlined("lib"),
