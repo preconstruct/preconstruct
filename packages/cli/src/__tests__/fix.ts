@@ -1345,12 +1345,12 @@ test("adds imports conditions of an inlined package to exports", async () => {
     `,
     "node_modules/internal": {
       kind: "symlink",
-      path: "internal",
+      path: "packages/internal",
     },
-    "internal/package.json": JSON.stringify({
+    "packages/internal/package.json": JSON.stringify({
       name: "internal",
       private: true,
-      main: "src/index.js",
+      main: "dist/internal.cjs.js",
       imports: {
         "#env": {
           worker: "./src/worker.js",
@@ -1358,13 +1358,13 @@ test("adds imports conditions of an inlined package to exports", async () => {
         },
       },
     }),
-    "internal/src/index.js": js`
+    "packages/internal/src/index.js": js`
       export { value } from "#env";
     `,
-    "internal/src/worker.js": js`
+    "packages/internal/src/worker.js": js`
       export const value = "worker";
     `,
-    "internal/src/default.js": js`
+    "packages/internal/src/default.js": js`
       export const value = "default";
     `,
   });

@@ -22,7 +22,6 @@ import {
 } from "./utils";
 import normalizePath from "normalize-path";
 import { parseImportsFields } from "./imports";
-import { findPackageDirectory, isInNodeModules } from "./inlined-dependencies";
 import { CONFIGURATION_DEFAULT_TSCONFIG } from "./constants";
 
 function getFieldsUsedInEntrypoints(
@@ -399,39 +398,31 @@ export class Package extends Item<{
     return "full";
   }
 
-  /** Installed packages are ignored, otherwise updating them could change the exports field of this package */
-  getImportsOfInlinedPackages(): unknown[] {
-    return this.inlinedDependencies.flatMap((name) => {
-      const directory = findPackageDirectory(name, this.directory);
-      if (directory === undefined || isInNodeModules(directory)) return [];
-      return [
-        fs.readJsonSync(nodePath.join(directory, "package.json")).imports,
-      ];
-    });
+  _importsGroups: Map<string[], [string[], ...string[][]]> | undefined;
+  getImportsGroups() {
+    if (this._importsGroups === undefined) {
+      // only packages built by preconstruct can add conditions, otherwise updating
+      // an installed package could change the exports field of this package
+      const inlinedPackages = this.project.packages.filter((pkg) =>
+        this.inlinedDependencies.includes(pkg.name)
+      );
+      this._importsGroups = parseImportsFields([
+        this.json.imports,
+        ...inlinedPackages.map((pkg) => pkg.json.imports),
+      ]);
+    }
+    return this._importsGroups;
   }
 
-  _parsedImportsGroups:
-    | Map<string[], [string[], ...string[][]]>
-    | false
-    | undefined;
   exportsFieldConfig(): CanonicalExportsFieldConfig | undefined {
-    if (this._parsedImportsGroups === undefined) {
-      if (this.project.experimentalFlags.importsConditions) {
-        this._parsedImportsGroups = parseImportsFields([
-          this.json.imports,
-          ...this.getImportsOfInlinedPackages(),
-        ]);
-      } else {
-        this._parsedImportsGroups = false;
-      }
-    }
     return parseExportsFieldConfig(
       this.json.preconstruct.exports,
       this.project.directory !== this.directory
         ? this.project.exportsFieldConfig()
         : undefined,
       this.name,
-      this._parsedImportsGroups
+      this.project.experimentalFlags.importsConditions &&
+        (() => this.getImportsGroups())
     );
   }
 }
@@ -441,7 +432,10 @@ export type CanonicalExportsFieldConfig = {
   importConditionDefaultExport: "namespace" | "default";
   conditions:
     | { kind: "legacy"; envs: Set<"worker" | "browser"> }
-    | { kind: "imports"; groups: Map<string[], [string[], ...string[][]]> };
+    | {
+        kind: "imports";
+        readonly groups: Map<string[], [string[], ...string[][]]>;
+      };
 };
 
 function parseExportsFieldConfig(
@@ -450,7 +444,7 @@ function parseExportsFieldConfig(
     | undefined
     | { importConditionDefaultExport: "namespace" | "default" },
   name: string,
-  importsConditions: false | Map<string[], [string[], ...string[][]]>
+  getImportsGroups: false | (() => Map<string[], [string[], ...string[][]]>)
 ): CanonicalExportsFieldConfig | undefined {
   if (
     config === false ||
@@ -460,9 +454,15 @@ function parseExportsFieldConfig(
   }
   const parsedConfig: CanonicalExportsFieldConfig = {
     conditions:
-      importsConditions === false
+      getImportsGroups === false
         ? { kind: "legacy", envs: new Set() }
-        : { kind: "imports", groups: importsConditions },
+        : {
+            kind: "imports",
+            // this is lazy because this config is also used while the packages of the project are still being created
+            get groups() {
+              return getImportsGroups();
+            },
+          },
     extra: {},
     importConditionDefaultExport:
       defaultExportFieldConfig?.importConditionDefaultExport ?? "namespace",

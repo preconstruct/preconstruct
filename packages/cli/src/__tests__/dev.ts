@@ -923,17 +923,17 @@ test("inlined package", async () => {
     `,
     "node_modules/internal": {
       kind: "symlink",
-      path: "internal",
+      path: "packages/internal",
     },
-    "internal/package.json": JSON.stringify({
+    "packages/internal/package.json": JSON.stringify({
       name: "internal",
       private: true,
-      main: "src/index.js",
+      main: "dist/internal.cjs.js",
     }),
-    "internal/src/index.js": js`
+    "packages/internal/src/index.js": js`
       export { value } from "./value";
     `,
-    "internal/src/value.ts": ts`
+    "packages/internal/src/value.ts": ts`
       export const value: string = "message from internal";
     `,
   });

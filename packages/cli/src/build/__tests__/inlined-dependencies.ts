@@ -744,7 +744,7 @@ test("package using conditions in exports that the importing package builds for"
   `);
 });
 
-test("imports conditions of a package from the repository", async () => {
+test("imports conditions of a package built by preconstruct", async () => {
   const dir = await testdir({
     "package.json": JSON.stringify({
       name: "monorepo",
@@ -806,12 +806,25 @@ test("imports conditions of a package from the repository", async () => {
     `,
     "node_modules/internal": {
       kind: "symlink",
-      path: "internal",
+      path: "packages/internal",
     },
-    "internal/package.json": JSON.stringify({
+    "packages/internal/package.json": JSON.stringify({
       name: "internal",
       private: true,
-      main: "src/index.js",
+      main: "dist/internal.cjs.js",
+      module: "dist/internal.esm.js",
+      exports: {
+        ".": {
+          types: "./dist/internal.cjs.js",
+          worker: {
+            module: "./dist/internal.worker.esm.js",
+            default: "./dist/internal.worker.cjs.js",
+          },
+          module: "./dist/internal.esm.js",
+          default: "./dist/internal.cjs.js",
+        },
+        "./package.json": "./package.json",
+      },
       imports: {
         "#env": {
           worker: "./src/worker.js",
@@ -819,13 +832,13 @@ test("imports conditions of a package from the repository", async () => {
         },
       },
     }),
-    "internal/src/index.js": js`
+    "packages/internal/src/index.js": js`
       export { value } from "#env";
     `,
-    "internal/src/worker.js": js`
+    "packages/internal/src/worker.js": js`
       export const value = "internal worker";
     `,
-    "internal/src/default.js": js`
+    "packages/internal/src/default.js": js`
       export const value = "internal default";
     `,
   });
@@ -910,7 +923,7 @@ test("imports conditions of a package from the repository", async () => {
   `);
 });
 
-test("imports conditions of a package from node_modules don't affect the build", async () => {
+test("imports conditions of a package that isn't built by preconstruct don't affect the build", async () => {
   const dir = await testdir({
     "package.json": JSON.stringify({
       name: "pkg",
@@ -1408,23 +1421,23 @@ test("relative import of an inlined package", async () => {
       },
     }),
     "packages/pkg/src/index.js": js`
-      export { value } from "../../../internal/src/index";
+      export { value } from "../../internal/src/index";
     `,
     "node_modules/internal": {
       kind: "symlink",
-      path: "internal",
+      path: "packages/internal",
     },
-    "internal/package.json": JSON.stringify({
+    "packages/internal/package.json": JSON.stringify({
       name: "internal",
       private: true,
-      main: "src/index.js",
+      main: "dist/internal.cjs.js",
     }),
-    "internal/src/index.js": js`
+    "packages/internal/src/index.js": js`
       export const value = 1;
     `,
   });
   await expect(build(dir)).rejects.toMatchInlineSnapshot(
-    `[Error: 🎁 pkg all relative imports in a package should only import modules inside of their package directory but "src/index.js" is importing "../../../internal/src/index"]`
+    `[Error: 🎁 pkg all relative imports in a package should only import modules inside of their package directory but "src/index.js" is importing "../../internal/src/index"]`
   );
 });
 
@@ -1453,16 +1466,18 @@ const typescriptMonorepo = {
       inlinedDependencies: ["internal"],
     },
   }),
+  // the directory starts with the path of the other package to check that it isn't treated as a part of it
   "node_modules/internal": {
     kind: "symlink",
-    path: "internal",
+    path: "packages/pkg-internal",
   },
-  "internal/package.json": JSON.stringify({
+  "packages/pkg-internal/package.json": JSON.stringify({
     name: "internal",
     private: true,
-    main: "src/index.ts",
+    main: "dist/internal.cjs.js",
+    types: "src/index.ts",
   }),
-  "internal/src/index.ts": ts`
+  "packages/pkg-internal/src/index.ts": ts`
     import type { Transitive } from "transitive";
     export interface Value {
       value: number;
@@ -1571,30 +1586,6 @@ test("typescript with an augmentation of an inlined package", async () => {
         }
       }
       export const value = 1;
-    `,
-  });
-  await expect(build(dir)).rejects.toMatchInlineSnapshot(
-    `[Error: 🎁 pkg the declarations for "src/index.ts" reference "internal" but types from packages in preconstruct.inlinedDependencies aren't inlined so they can't be used in the public types of a package]`
-  );
-});
-
-test("typescript with an inlined package in a directory with the same prefix", async () => {
-  const dir = await testdir({
-    ...typescriptMonorepo,
-    "node_modules/internal": {
-      kind: "symlink",
-      path: "packages/pkg-internal",
-    },
-    "packages/pkg/src/index.ts": ts`
-      export { value } from "internal";
-    `,
-    "packages/pkg-internal/package.json": JSON.stringify({
-      name: "internal",
-      main: "dist/internal.cjs.js",
-      types: "src/index.ts",
-    }),
-    "packages/pkg-internal/src/index.ts": ts`
-      export const value: number = 1;
     `,
   });
   await expect(build(dir)).rejects.toMatchInlineSnapshot(

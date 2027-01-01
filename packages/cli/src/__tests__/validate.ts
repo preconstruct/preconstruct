@@ -1248,35 +1248,56 @@ test("imports condition added to an inlined package", async () => {
     `,
     "node_modules/internal": {
       kind: "symlink",
-      path: "internal",
+      path: "packages/internal",
     },
-    "internal/package.json": JSON.stringify({
+    "packages/internal/package.json": JSON.stringify({
       name: "internal",
       private: true,
-      main: "src/index.js",
+      main: "dist/internal.cjs.js",
+      module: "dist/internal.esm.js",
+      exports: {
+        ".": {
+          types: "./dist/internal.cjs.js",
+          module: "./dist/internal.esm.js",
+          default: "./dist/internal.cjs.js",
+        },
+        "./package.json": "./package.json",
+      },
       imports: {
         "#env": "./src/default.js",
       },
     }),
-    "internal/src/index.js": js`
+    "packages/internal/src/index.js": js`
       export { value } from "#env";
     `,
-    "internal/src/worker.js": js`
+    "packages/internal/src/worker.js": js`
       export const value = "worker";
     `,
-    "internal/src/default.js": js`
+    "packages/internal/src/default.js": js`
       export const value = "default";
     `,
   });
 
   await validate(tmpPath);
 
-  await modifyPkg(path.join(tmpPath, "internal"), (pkg) => {
+  await modifyPkg(path.join(tmpPath, "packages/internal"), (pkg) => {
     pkg.imports = {
       "#env": {
         worker: "./src/worker.js",
         default: "./src/default.js",
       },
+    };
+    pkg.exports = {
+      ".": {
+        types: "./dist/internal.cjs.js",
+        worker: {
+          module: "./dist/internal.worker.esm.js",
+          default: "./dist/internal.worker.cjs.js",
+        },
+        module: "./dist/internal.esm.js",
+        default: "./dist/internal.cjs.js",
+      },
+      "./package.json": "./package.json",
     };
   });
 
