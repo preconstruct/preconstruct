@@ -66,6 +66,13 @@ export function getEntrypointName(pkg: Package, entrypointDir: string) {
   );
 }
 
+/** Finds the listed package that an import refers to, including imports like `package/something` */
+export function getInlinedDependencyName(pkg: Package, specifier: string) {
+  return pkg.inlinedDependencies.find(
+    (name) => specifier === name || specifier.startsWith(`${name}/`)
+  );
+}
+
 export type DistFilenameStrategy = "full" | "unscoped-package-name";
 
 export type MinimalEntrypoint = {

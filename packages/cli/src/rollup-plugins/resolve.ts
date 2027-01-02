@@ -3,6 +3,7 @@ import { FatalError } from "../errors";
 import { Plugin } from "rollup";
 import normalizePath from "normalize-path";
 import path from "path";
+import { getInlinedDependencyName } from "../utils";
 
 const allowedExtensionRegex = /\.([tj]sx?|json)$/;
 
@@ -41,7 +42,7 @@ export function resolveErrorsPlugin(
         const isPackageImport =
           !/^[.#]/.test(source) && !path.isAbsolute(source);
         const inlinedDependency = isPackageImport
-          ? pkg.getInlinedDependencyName(source)
+          ? getInlinedDependencyName(pkg, source)
           : undefined;
         if (resolved === null && inlinedDependency !== undefined) {
           warnings.add(
