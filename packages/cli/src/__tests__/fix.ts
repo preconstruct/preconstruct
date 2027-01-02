@@ -1308,3 +1308,97 @@ test("type: module removes main/module/browser/umd:main fields in package.json",
 
   `);
 });
+
+test("adds imports conditions of an inlined package to exports", async () => {
+  const tmpPath = await testdir({
+    "package.json": JSON.stringify({
+      name: "monorepo",
+      preconstruct: {
+        packages: ["packages/*"],
+        exports: true,
+        ___experimentalFlags_WILL_CHANGE_IN_PATCH: {
+          importsConditions: true,
+        },
+      },
+    }),
+    "packages/pkg-a/package.json": JSON.stringify({
+      name: "pkg-a",
+      main: "dist/pkg-a.cjs.js",
+      module: "dist/pkg-a.esm.js",
+      exports: {
+        ".": {
+          types: "./dist/pkg-a.cjs.js",
+          module: "./dist/pkg-a.esm.js",
+          default: "./dist/pkg-a.cjs.js",
+        },
+        "./package.json": "./package.json",
+      },
+      devDependencies: {
+        internal: "1.0.0",
+      },
+      preconstruct: {
+        inlinedDependencies: ["internal"],
+      },
+    }),
+    "packages/pkg-a/src/index.js": js`
+      export { value } from "internal";
+    `,
+    "node_modules/internal": {
+      kind: "symlink",
+      path: "packages/internal",
+    },
+    "packages/internal/package.json": JSON.stringify({
+      name: "internal",
+      private: true,
+      main: "dist/internal.cjs.js",
+      imports: {
+        "#env": {
+          worker: "./src/worker.js",
+          default: "./src/default.js",
+        },
+      },
+    }),
+    "packages/internal/src/index.js": js`
+      export { value } from "#env";
+    `,
+    "packages/internal/src/worker.js": js`
+      export const value = "worker";
+    `,
+    "packages/internal/src/default.js": js`
+      export const value = "default";
+    `,
+  });
+
+  await fix(tmpPath);
+
+  expect(await getFiles(path.join(tmpPath, "packages/pkg-a"), ["package.json"]))
+    .toMatchInlineSnapshot(`
+    ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ package.json ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
+    {
+      "name": "pkg-a",
+      "main": "dist/pkg-a.cjs.js",
+      "module": "dist/pkg-a.esm.js",
+      "exports": {
+        ".": {
+          "types": "./dist/pkg-a.cjs.js",
+          "worker": {
+            "module": "./dist/pkg-a.worker.esm.js",
+            "default": "./dist/pkg-a.worker.cjs.js"
+          },
+          "module": "./dist/pkg-a.esm.js",
+          "default": "./dist/pkg-a.cjs.js"
+        },
+        "./package.json": "./package.json"
+      },
+      "devDependencies": {
+        "internal": "1.0.0"
+      },
+      "preconstruct": {
+        "inlinedDependencies": [
+          "internal"
+        ]
+      }
+    }
+
+  `);
+});

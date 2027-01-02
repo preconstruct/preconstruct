@@ -228,7 +228,7 @@ export default async function dev(projectDir: string) {
             exportsFieldConfig &&
             exportsFieldConfig.conditions.kind === "imports"
           ) {
-            for (const conditions of exportsFieldConfig.conditions.groups.keys()) {
+            for (const conditions of pkg.getImportsGroups().keys()) {
               entrypointPromises.push(
                 fs.symlink(
                   entrypoint.source,
@@ -246,7 +246,7 @@ export default async function dev(projectDir: string) {
           }
           const cjsTemplate = commonjsRequireHookTemplate(entrypoint);
           if (exportsFieldConfig?.conditions.kind === "imports") {
-            for (const conditions of exportsFieldConfig.conditions.groups.keys()) {
+            for (const conditions of pkg.getImportsGroups().keys()) {
               const distRoot = project.experimentalFlags.distInRoot
                 ? pkg.directory
                 : entrypoint.directory;

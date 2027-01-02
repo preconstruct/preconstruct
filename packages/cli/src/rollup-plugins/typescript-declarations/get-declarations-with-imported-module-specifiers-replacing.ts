@@ -1,5 +1,6 @@
 import normalizePath from "normalize-path";
 import path from "path";
+import builtInModules from "builtin-modules";
 import {
   EmittedDeclarationOutput,
   getDeclarationsForFile,
@@ -9,6 +10,7 @@ import {
 import { Program, ResolvedModuleFull } from "typescript";
 import { FatalError } from "../../errors";
 import { Package } from "../../package";
+import { getInlinedDependencyName } from "../../utils";
 
 function replaceExt(filename: string) {
   return filename.replace(/(\.d)?\.([cm]?ts|tsx)$/, (match, p1, p2) => {
@@ -46,6 +48,57 @@ function checkTypeImportDeclaredInDeps(
   }
 }
 
+/**
+ * Inlined code brings types that can't be imported by consumers,
+ * unlike the code itself those types aren't inlined so they can't be used in declarations.
+ */
+function checkTypeImportWithInlinedDependencies(
+  imported: string,
+  isResolved: boolean,
+  pkg: Package,
+  filename: string
+) {
+  const fail = (reason: string) => {
+    throw new FatalError(
+      `the declarations for "${normalizePath(
+        path.relative(pkg.directory, filename)
+      )}" reference "${imported}" but ${reason}`,
+      pkg.name
+    );
+  };
+  if (getInlinedDependencyName(pkg, imported) !== undefined) {
+    fail(
+      "types from packages in preconstruct.inlinedDependencies aren't inlined so they can't be used in the public types of a package"
+    );
+  }
+  // unresolved imports are most likely ambient modules
+  if (
+    !isResolved ||
+    imported.startsWith("#") ||
+    builtInModules.includes(imported)
+  ) {
+    return;
+  }
+  if (imported.startsWith(".")) {
+    fail("it is outside of the package directory so it won't be published");
+  }
+  const name = imported
+    .split("/")
+    .slice(0, imported.startsWith("@") ? 2 : 1)
+    .join("/");
+  const typesName = `@types/${name.replace("@", "").replace("/", "__")}`;
+  const installed = {
+    ...pkg.json.dependencies,
+    ...pkg.json.peerDependencies,
+    [pkg.name]: "",
+  };
+  if (!(name in installed) && !(typesName in installed)) {
+    fail(
+      "the package is not specified in dependencies or peerDependencies so it won't be installed by consumers"
+    );
+  }
+}
+
 export function getDeclarationsWithImportedModuleSpecifiersReplacing(
   typescript: TS,
   program: Program,
@@ -65,13 +118,14 @@ export function getDeclarationsWithImportedModuleSpecifiersReplacing(
   );
   const emitted: EmittedDeclarationOutput[] = [];
   const { checkTypeDependencies } = pkg.project.experimentalFlags;
+  const hasInlinedDependencies = pkg.inlinedDependencies.length > 0;
 
   for (const filename of depQueue) {
     const handleImport = (imported: string): string => {
       const resolvedModule = resolveModuleName(imported, filename);
       if (
         !resolvedModule ||
-        !resolvedModule.resolvedFileName.startsWith(normalizedPkgDir) ||
+        !resolvedModule.resolvedFileName.startsWith(`${normalizedPkgDir}/`) ||
         resolvedModule.resolvedFileName.startsWith(normalizedPkgDirNodeModules)
       ) {
         if (resolvedModule && checkTypeDependencies) {
@@ -91,6 +145,15 @@ export function getDeclarationsWithImportedModuleSpecifiersReplacing(
                 )
               );
             }
+          );
+        }
+
+        if (hasInlinedDependencies) {
+          checkTypeImportWithInlinedDependencies(
+            imported,
+            !!resolvedModule,
+            pkg,
+            filename
           );
         }
 
@@ -118,6 +181,22 @@ export function getDeclarationsWithImportedModuleSpecifiersReplacing(
       diagnosticsHost,
       handleImport
     );
+
+    if (hasInlinedDependencies) {
+      // these aren't imports so they're not visited when module specifiers are replaced
+      const {
+        typeReferenceDirectives,
+        importedFiles,
+      } = typescript.preProcessFile(output.types.content, true, false);
+      for (const reference of [...typeReferenceDirectives, ...importedFiles]) {
+        checkTypeImportWithInlinedDependencies(
+          reference.fileName,
+          false,
+          pkg,
+          filename
+        );
+      }
+    }
 
     emitted.push(output);
   }

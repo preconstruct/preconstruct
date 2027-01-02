@@ -3,8 +3,23 @@ import { FatalError } from "../errors";
 import { Plugin } from "rollup";
 import normalizePath from "normalize-path";
 import path from "path";
+import { getInlinedDependencyName } from "../utils";
 
 const allowedExtensionRegex = /\.([tj]sx?|json)$/;
+
+/**
+ * Checks if a file is a part of the package rather than a part of some dependency.
+ * Dependencies can be installed in the node_modules directory of the package
+ * but any other node_modules directory inside of the package is just a directory with its own files
+ */
+export function isOwnModule(pkg: Package, filename: string) {
+  const directory = normalizePath(pkg.directory);
+  const normalized = normalizePath(filename);
+  return (
+    normalized.startsWith(`${directory}/`) &&
+    !normalized.startsWith(`${directory}/node_modules/`)
+  );
+}
 
 export function resolveErrorsPlugin(
   pkg: Package,
@@ -17,8 +32,42 @@ export function resolveErrorsPlugin(
       let resolved = await this.resolve(source, importer, {
         skipSelf: true,
       });
+      if (
+        !isUmd &&
+        pkg.inlinedDependencies.length > 0 &&
+        !resolved?.external &&
+        !source.startsWith("\0") &&
+        !resolved?.id.startsWith("\0")
+      ) {
+        const isPackageImport =
+          !/^[.#]/.test(source) && !path.isAbsolute(source);
+        const inlinedDependency = isPackageImport
+          ? getInlinedDependencyName(pkg, source)
+          : undefined;
+        if (resolved === null && inlinedDependency !== undefined) {
+          warnings.add(
+            `"${source}" is imported by "${normalizePath(
+              path.relative(pkg.directory, importer!)
+            )}" but it could not be resolved, make sure that "${inlinedDependency}" is installed and that "${source}" is one of its entrypoints`
+          );
+          return false;
+        }
+        if (
+          resolved !== null &&
+          (inlinedDependency !== undefined ||
+            // packages in the project are aliased to the absolute paths of their source
+            path.isAbsolute(source) ||
+            (!isPackageImport && importer && !isOwnModule(pkg, importer)))
+        ) {
+          return resolved;
+        }
+        // the package could be resolved but it must not be inlined without being listed
+        if (isPackageImport) resolved = null;
+      }
       if (resolved === null) {
         if (!source.startsWith(".")) {
+          // this repeats an import that was already reported for the module with the require call
+          if (!isUmd && importer?.endsWith("?commonjs-external")) return false;
           warnings.add(
             `"${source}" is imported ${
               importer

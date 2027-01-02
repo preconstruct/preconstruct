@@ -21,7 +21,7 @@ import {
   parseImportConditionDefaultExportOption,
 } from "./utils";
 import normalizePath from "normalize-path";
-import { parseImportsField } from "./imports";
+import { parseImportsFields } from "./imports";
 import { CONFIGURATION_DEFAULT_TSCONFIG } from "./constants";
 
 function getFieldsUsedInEntrypoints(
@@ -159,10 +159,12 @@ export class Package extends Item<{
     };
     tsconfig?: string;
     entrypoints?: JSONValue;
+    inlinedDependencies?: JSONValue;
   };
   exports?: Record<string, ExportsConditions | string>;
   dependencies?: Record<string, string>;
   peerDependencies?: Record<string, string>;
+  devDependencies?: Record<string, string>;
   imports?: JSONValue;
 }> {
   project!: Project;
@@ -188,6 +190,22 @@ export class Package extends Item<{
       this.name
     );
   }
+
+  /** The names of the packages that should be inlined into the CommonJS and ESM builds */
+  get inlinedDependencies(): string[] {
+    const { inlinedDependencies = [] } = this.json.preconstruct;
+    if (
+      Array.isArray(inlinedDependencies) &&
+      inlinedDependencies.every((x): x is string => typeof x === "string")
+    ) {
+      return inlinedDependencies;
+    }
+    throw new FatalError(
+      'the "preconstruct.inlinedDependencies" field must be an array of package names if it is present',
+      this.name
+    );
+  }
+
   static async create(
     directory: string,
     project: Project,
@@ -380,25 +398,30 @@ export class Package extends Item<{
     return "full";
   }
 
-  _parsedImportsGroups:
-    | Map<string[], [string[], ...string[][]]>
-    | false
-    | undefined;
-  exportsFieldConfig(): CanonicalExportsFieldConfig | undefined {
-    if (this._parsedImportsGroups === undefined) {
-      if (this.project.experimentalFlags.importsConditions) {
-        this._parsedImportsGroups = parseImportsField(this.json.imports);
-      } else {
-        this._parsedImportsGroups = false;
-      }
+  _importsGroups: Map<string[], [string[], ...string[][]]> | undefined;
+  getImportsGroups() {
+    if (this._importsGroups === undefined) {
+      // only packages built by preconstruct can add conditions, otherwise updating
+      // an installed package could change the exports field of this package
+      const inlinedPackages = this.project.packages.filter((pkg) =>
+        this.inlinedDependencies.includes(pkg.name)
+      );
+      this._importsGroups = parseImportsFields([
+        this.json.imports,
+        ...inlinedPackages.map((pkg) => pkg.json.imports),
+      ]);
     }
+    return this._importsGroups;
+  }
+
+  exportsFieldConfig(): CanonicalExportsFieldConfig | undefined {
     return parseExportsFieldConfig(
       this.json.preconstruct.exports,
       this.project.directory !== this.directory
         ? this.project.exportsFieldConfig()
         : undefined,
       this.name,
-      this._parsedImportsGroups
+      this.project.experimentalFlags.importsConditions
     );
   }
 }
@@ -408,7 +431,7 @@ export type CanonicalExportsFieldConfig = {
   importConditionDefaultExport: "namespace" | "default";
   conditions:
     | { kind: "legacy"; envs: Set<"worker" | "browser"> }
-    | { kind: "imports"; groups: Map<string[], [string[], ...string[][]]> };
+    | { kind: "imports" };
 };
 
 function parseExportsFieldConfig(
@@ -417,7 +440,7 @@ function parseExportsFieldConfig(
     | undefined
     | { importConditionDefaultExport: "namespace" | "default" },
   name: string,
-  importsConditions: false | Map<string[], [string[], ...string[][]]>
+  importsConditions: boolean
 ): CanonicalExportsFieldConfig | undefined {
   if (
     config === false ||
@@ -426,10 +449,9 @@ function parseExportsFieldConfig(
     return undefined;
   }
   const parsedConfig: CanonicalExportsFieldConfig = {
-    conditions:
-      importsConditions === false
-        ? { kind: "legacy", envs: new Set() }
-        : { kind: "imports", groups: importsConditions },
+    conditions: importsConditions
+      ? { kind: "imports" }
+      : { kind: "legacy", envs: new Set() },
     extra: {},
     importConditionDefaultExport:
       defaultExportFieldConfig?.importConditionDefaultExport ?? "namespace",

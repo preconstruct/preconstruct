@@ -10,10 +10,28 @@ let keys: <Obj>(obj: Obj) => (keyof Obj)[] = Object.keys;
 
 let unsafeRequire = require;
 
+function validateInlinedDependencies(pkg: Package) {
+  for (const name of pkg.inlinedDependencies) {
+    for (const field of ["dependencies", "peerDependencies"] as const) {
+      if (pkg.json[field]?.[name] !== undefined) {
+        throw new FatalError(
+          errors.inlinedDependencyInField(name, field),
+          pkg.name
+        );
+      }
+    }
+    if (pkg.json.devDependencies?.[name] === undefined) {
+      throw new FatalError(errors.inlinedDependencyNotInDev(name), pkg.name);
+    }
+  }
+}
+
 export function validatePackage(pkg: Package) {
   if (pkg.entrypoints.length === 0) {
     throw new FatalError(errors.noEntrypoints, pkg.name);
   }
+
+  validateInlinedDependencies(pkg);
 
   let fields = {
     // main is intentionally not here, since it's always required

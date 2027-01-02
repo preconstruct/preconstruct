@@ -14,9 +14,23 @@ This is an unhandled error from Rollup(the bundler Preconstruct uses) which coul
 
 Preconstruct requires that all packages that are imported by a package be specified in dependencies or peerDependencies. This is to avoid the mistake of publishing a package that imports a package that isn't specified in its dependencies causing a consumer to be unable to use the package.
 
+If the package should be bundled instead, add it to `devDependencies` and to [`preconstruct.inlinedDependencies`](/configuration#inlined-dependencies). This also applies to packages that are imported by an inlined dependency, they're never inlined silently.
+
+## "{import}" is imported by "{path}" but it could not be resolved, make sure that "{package}" is installed and that "{import}" is one of its entrypoints {#inlined-dependency-could-not-be-resolved}
+
+The package is in [`preconstruct.inlinedDependencies`](/configuration#inlined-dependencies) but it isn't installed or the imported file doesn't exist in it. If the package has an `exports` field, make sure that it includes what's being imported.
+
+## "{package}" is specified in preconstruct.inlinedDependencies but it is not specified in devDependencies {#inlined-dependency-is-not-specified-in-devdependencies}
+
+[Inlined dependencies](/configuration#inlined-dependencies) are only necessary to build a package so they must be in `devDependencies`. They must not be in `dependencies` or `peerDependencies` because consumers would install a package that is already bundled.
+
+## the declarations for "{path}" reference "{import}" but types from packages in preconstruct.inlinedDependencies aren't inlined {#declarations-reference-an-inlined-dependency}
+
+Preconstruct inlines code but it doesn't inline types so consumers would get declarations that import a package that they don't have. Declare the types that are part of your public API in the package that you're building and annotate the exports that use types from an inlined dependency.
+
 ## all relative imports in a package should only import modules inside of their package directory but "{path}" is importing "{import}" {#all-relative-imports-in-a-package-should-only-import-modules-inside-of-their-package-directory-but-path-is-importing-import}
 
-Preconstruct requires that all imports in a package must either packages that are specified as `dependencies` or `peerDependencies` or modules inside of a package's directory. This is so that Preconstruct can know that all source files are in the package directory which is necessary to know for the way Preconstruct does TypeScript declaration generation and because when you do this, it is generally a mistake.
+Preconstruct requires that all imports in a package must either be packages that are specified as `dependencies`, `peerDependencies` or [`preconstruct.inlinedDependencies`](/configuration#inlined-dependencies), or modules inside of a package's directory. This is so that Preconstruct can know that all source files are in the package directory which is necessary to know for the way Preconstruct does TypeScript declaration generation and because when you do this, it is generally a mistake.
 
 ## {entrypoint-name-a} has a {field-name} build but {entrypoint-name-b} does not have a {field-name} build. Entrypoints in a package must either all have a particular build type or all not have a particular build type. {#entrypoint-name-a-has-a-field-name-build-but-entrypoint-name-b-does-not-have-a-field-name-build-entrypoints-in-a-package-must-either-all-have-a-particular-build-type-or-all-not-have-a-particular-build-type}
 

@@ -22,7 +22,7 @@ import { EXTENSIONS } from "../constants";
 import { inlineProcessEnvNodeEnv } from "../rollup-plugins/inline-process-env-node-env";
 import normalizePath from "normalize-path";
 import { serverComponentsPlugin } from "../rollup-plugins/server-components";
-import { resolveErrorsPlugin } from "../rollup-plugins/resolve";
+import { isOwnModule, resolveErrorsPlugin } from "../rollup-plugins/resolve";
 import { Project } from "../project";
 import flow from "../rollup-plugins/flow";
 
@@ -96,6 +96,19 @@ export let getRollupConfig = (
     ] = entrypoint.source;
   }
 
+  const hasInlinedDependencies =
+    options.kind !== "umd" && pkg.inlinedDependencies.length > 0;
+  const loadsDependencies = options.kind === "umd" || hasInlinedDependencies;
+  // browser and worker builds only use their condition when there are inlined dependencies that might need it
+  // using it in other packages would change what their own imports field resolves to
+  const exportConditions =
+    options.kind === "conditions"
+      ? options.conditions
+      : hasInlinedDependencies &&
+        (options.kind === "browser" || options.kind === "worker")
+      ? [options.kind]
+      : undefined;
+
   let warnings = new Set<string>();
   const isDefaultConditionsBuild =
     options.kind === "conditions" && options.conditions.length === 0;
@@ -121,7 +134,8 @@ export let getRollupConfig = (
           break;
         }
         case "THIS_IS_UNDEFINED": {
-          if (options.kind === "umd") {
+          // compiled packages often have helpers like (this && this.__assign)
+          if (options.kind === "umd" || !isOwnModule(pkg, warning.loc!.file!)) {
             return;
           }
           warnings.add(
@@ -176,26 +190,26 @@ export let getRollupConfig = (
           }
         })(),
       }),
-      options.kind === "umd" &&
+      loadsDependencies &&
         cjs({
-          include: ["**/node_modules/**", "node_modules/**"],
+          include: /\/node_modules\//,
         }),
 
       rewriteBabelRuntimeHelpers(),
       json({
         namedExports: false,
       }),
-      options.kind === "umd" &&
+      loadsDependencies &&
         alias({
           entries: getAliases(pkg.project),
         }),
       resolve({
         extensions: EXTENSIONS,
-        exportConditions:
-          options.kind === "conditions" ? options.conditions : undefined,
-        // only umd builds will actually load dependencies which is where this browser flag actually makes a difference
-        browser: options.kind === "umd",
-        moduleDirectories: options.kind === "umd" ? ["node_modules"] : [],
+        exportConditions,
+        // this makes the browser field of dependencies used, it has no effect in builds that don't load them
+        browser:
+          options.kind === "umd" || !!exportConditions?.includes("browser"),
+        moduleDirectories: loadsDependencies ? ["node_modules"] : [],
       }),
       options.kind === "umd" && inlineProcessEnvNodeEnv({ sourceMap: true }),
       options.kind === "umd" &&

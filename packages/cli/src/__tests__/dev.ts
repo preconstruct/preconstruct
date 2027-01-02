@@ -892,3 +892,61 @@ test(".d.ts", async () => {
 
   `);
 });
+
+test("inlined package", async () => {
+  const dir = await testdir({
+    "package.json": JSON.stringify({
+      name: "monorepo",
+      preconstruct: {
+        packages: ["packages/*"],
+      },
+    }),
+    "babel.config.json": JSON.stringify({
+      presets: [
+        require.resolve("@babel/preset-env"),
+        require.resolve("@babel/preset-typescript"),
+      ],
+    }),
+    "packages/pkg/package.json": JSON.stringify({
+      name: "pkg",
+      main: "dist/pkg.cjs.js",
+      devDependencies: {
+        internal: "1.0.0",
+      },
+      preconstruct: {
+        inlinedDependencies: ["internal"],
+      },
+    }),
+    "packages/pkg/src/index.js": js`
+      import { value } from "internal";
+      console.log(value);
+    `,
+    "node_modules/internal": {
+      kind: "symlink",
+      path: "packages/internal",
+    },
+    "packages/internal/package.json": JSON.stringify({
+      name: "internal",
+      private: true,
+      main: "dist/internal.cjs.js",
+    }),
+    "packages/internal/src/index.js": js`
+      export { value } from "./value";
+    `,
+    "packages/internal/src/value.ts": ts`
+      export const value: string = "message from internal";
+    `,
+  });
+
+  await dev(dir);
+
+  let { code, stdout, stderr } = await spawn("node", [
+    path.join(dir, "packages/pkg"),
+  ]);
+  assert.strictEqual(stderr.toString(), "");
+  assert.deepEqual(stdout.toString().split("\n"), [
+    "message from internal",
+    "",
+  ]);
+  assert.strictEqual(code, 0);
+});

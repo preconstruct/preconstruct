@@ -291,6 +291,49 @@ Currently, this defaults to `"namespace"`, this will change to `"default"` in th
 }
 ```
 
+### `inlinedDependencies` {#inlined-dependencies}
+
+`Array<string>`
+
+`inlinedDependencies` is an array of names of packages that should be inlined into the CommonJS and ESM builds instead of being imported from them. This is useful for sharing code between published packages through a private package that is never published itself. It has no effect on UMD builds since they already inline everything besides `peerDependencies`.
+
+#### Default {#inlined-dependencies-default}
+
+> Note: this is the default value, if it's what you want, you don't need to specify it.
+
+```json
+{
+  "preconstruct": {
+    "inlinedDependencies": []
+  }
+}
+```
+
+#### Example {#inlined-dependencies-example}
+
+```json
+{
+  "name": "@sample/package",
+  "version": "1.0.0",
+  "devDependencies": {
+    "@sample/internal-utils": "0.0.0"
+  },
+  "preconstruct": {
+    "inlinedDependencies": ["@sample/internal-utils"]
+  }
+}
+```
+
+- Inlined dependencies must be in `devDependencies` and they must not be in `dependencies` or `peerDependencies`, consumers don't have to install them.
+- All imports of a listed package are inlined, including imports like `@sample/internal-utils/something`.
+- When an inlined package imports something from the `dependencies` or `peerDependencies` of the package that inlines it, that import stays external. Any other package that it imports has to be listed in `inlinedDependencies` too.
+- If an inlined package is built by Preconstruct as well, its source is used rather than its `dist`. Private packages that share source code should be included in [`packages`](#project-packages) for this reason.
+- Other packages are treated like any package from `node_modules`, so they have to be compiled already and they can't contain TypeScript or JSX.
+- Only code is inlined, types aren't. Building fails if the generated declarations reference an inlined dependency.
+- With the experimental `importsConditions` flag, conditions in the `imports` fields of inlined packages that are built by Preconstruct add builds in the same way as the ones in the package itself. Conditions used by other packages don't add any builds.
+
+> Note: this is different to [the proposed top-level `inlinedDependencies` field](https://github.com/e18e/ecosystem-issues/issues/237), which is meant to describe the contents of a published package. Preconstruct doesn't read or write that field.
+
 ### `type` (experimental) {#type}
 
 ```ts
