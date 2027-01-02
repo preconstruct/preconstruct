@@ -204,10 +204,9 @@ export let getRollupConfig = (
       resolve({
         extensions: EXTENSIONS,
         exportConditions,
-        // this browser flag only makes a difference in builds that load dependencies
+        // this makes the browser field of dependencies used, it has no effect in builds that don't load them
         browser:
-          options.kind === "umd" ||
-          (hasInlinedDependencies && !!exportConditions?.includes("browser")),
+          options.kind === "umd" || !!exportConditions?.includes("browser"),
         moduleDirectories: loadsDependencies ? ["node_modules"] : [],
       }),
       options.kind === "umd" && inlineProcessEnvNodeEnv({ sourceMap: true }),
