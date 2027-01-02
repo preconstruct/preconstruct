@@ -99,6 +99,8 @@ export let getRollupConfig = (
   const hasInlinedDependencies =
     options.kind !== "umd" && pkg.inlinedDependencies.length > 0;
   const loadsDependencies = options.kind === "umd" || hasInlinedDependencies;
+  // browser and worker builds only use their condition when there are inlined dependencies that might need it
+  // using it in other packages would change what their own imports field resolves to
   const exportConditions =
     options.kind === "conditions"
       ? options.conditions
