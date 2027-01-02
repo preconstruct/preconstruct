@@ -84,7 +84,21 @@ export class Project extends Item<{
     let filePath = nodePath.join(directory, "package.json");
     let contents = await fs.readFile(filePath, "utf-8");
     let project = new Project(filePath, contents, new Map());
-    project.packages = await project._packages(isFix);
+    project.packages = await project._packages();
+    await Promise.all(
+      project.packages.map((pkg) => pkg.loadEntrypoints(isFix))
+    );
+
+    const errored = (
+      await allSettled(
+        project.packages.map((pkg) => validateIncludedFiles(pkg))
+      )
+    ).find((result) => result.status === "rejected");
+
+    if (errored) {
+      // TS can't refine type based on .find predicate
+      throw (errored as any).reason;
+    }
 
     return project;
   }
@@ -101,7 +115,7 @@ export class Project extends Item<{
 
   packages!: Array<Package>;
 
-  async _packages(isFix: boolean): Promise<Array<Package>> {
+  async _packages(): Promise<Array<Package>> {
     // suport bolt later probably
     // maybe lerna too though probably not
     if (!this.json.preconstruct.packages && this.json.workspaces) {
@@ -134,7 +148,7 @@ export class Project extends Item<{
     await Promise.all(
       filenames.map(async (x) => {
         try {
-          packages.push(await Package.create(x, this, isFix));
+          packages.push(await Package.create(x, this));
         } catch (err) {
           if (
             err.code === "ENOENT" &&
@@ -146,15 +160,6 @@ export class Project extends Item<{
         }
       })
     );
-
-    const errored = (
-      await allSettled(packages.map((pkg) => validateIncludedFiles(pkg)))
-    ).find((result) => result.status === "rejected");
-
-    if (errored) {
-      // TS can't refine type based on .find predicate
-      throw (errored as any).reason;
-    }
 
     return packages;
   }

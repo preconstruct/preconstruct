@@ -249,7 +249,7 @@ function getAliases(
   let aliases: Array<{ find: RegExp; replacement: string }> = [];
   project.packages.forEach((pkg) => {
     // pkg.entrypoints are already expanded from the configured entrypoint globs
-    // and sorted in Package.create() for deterministic package.json#exports
+    // and sorted in Package.loadEntrypoints() for deterministic package.json#exports
     // emission, so we preserve that same stable order here.
     pkg.entrypoints.forEach((entrypoint) => {
       aliases.push({

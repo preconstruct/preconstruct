@@ -206,18 +206,19 @@ export class Package extends Item<{
     );
   }
 
-  static async create(
-    directory: string,
-    project: Project,
-    isFix: boolean
-  ): Promise<Package> {
+  static async create(directory: string, project: Project): Promise<Package> {
     let filePath = nodePath.join(directory, "package.json");
 
     let contents = await fs.readFile(filePath, "utf-8");
     let pkg = new Package(filePath, contents, project._jsonDataByPath);
     pkg.project = project;
-    let entrypoints = await fastGlob(pkg.configEntrypoints, {
-      cwd: nodePath.join(pkg.directory, "src"),
+    return pkg;
+  }
+
+  /** This has to be called after all packages in the project are created because entrypoints can depend on other packages */
+  async loadEntrypoints(isFix: boolean) {
+    let entrypoints = await fastGlob(this.configEntrypoints, {
+      cwd: nodePath.join(this.directory, "src"),
       onlyFiles: true,
       absolute: true,
     });
@@ -236,46 +237,46 @@ export class Package extends Item<{
       }),
     ];
     if (!entrypoints.length) {
-      let oldEntrypoints = await fastGlob(pkg.configEntrypoints, {
-        cwd: pkg.directory,
+      let oldEntrypoints = await fastGlob(this.configEntrypoints, {
+        cwd: this.directory,
         onlyDirectories: true,
         absolute: true,
       });
       if (oldEntrypoints.length) {
         throw new FatalError(
           "this package has no entrypoints but it does have some using v1's entrypoints config, please see the the changelog for how to upgrade",
-          pkg.name
+          this.name
         );
       }
     }
-    pkg.entrypoints = await Promise.all(
+    this.entrypoints = await Promise.all(
       entrypoints.map(async (sourceFile) => {
         if (!/\.[tj]sx?$/.test(sourceFile)) {
           throw new FatalError(
             `entrypoint source files must end in .js, .jsx, .ts or .tsx but ${nodePath.relative(
-              pkg.directory,
+              this.directory,
               sourceFile
             )} does not`,
-            pkg.name
+            this.name
           );
         }
         if (
           !normalizePath(sourceFile).includes(
-            normalizePath(nodePath.join(pkg.directory, "src"))
+            normalizePath(nodePath.join(this.directory, "src"))
           )
         ) {
           throw new FatalError(
             `entrypoint source files must be inside of the src directory of a package but ${normalizePath(
-              nodePath.relative(pkg.directory, sourceFile)
+              nodePath.relative(this.directory, sourceFile)
             )} is not`,
-            pkg.name
+            this.name
           );
         }
         let directory = nodePath.join(
-          pkg.directory,
+          this.directory,
           nodePath
             .resolve(sourceFile)
-            .replace(nodePath.join(pkg.directory, "src"), "")
+            .replace(nodePath.join(this.directory, "src"), "")
             .replace(/\.[tj]sx?$/, "")
         );
         if (nodePath.basename(directory) === "index") {
@@ -297,9 +298,9 @@ export class Package extends Item<{
       })
     ).then(async (descriptors) => {
       const globErrors = await getUselessGlobsThatArentReallyGlobsForNewEntrypoints(
-        pkg.configEntrypoints,
+        this.configEntrypoints,
         entrypoints,
-        pkg.directory
+        this.directory
       );
 
       if (globErrors.length) {
@@ -309,14 +310,14 @@ export class Package extends Item<{
               `specifies a entrypoint ${JSON.stringify(
                 globError.glob
               )} but it is negated in the same config so it should be removed or the config should be fixed`,
-              pkg.name
+              this.name
             );
           } else {
             return new FatalError(
               `specifies a entrypoint ${JSON.stringify(
                 globError.glob
               )} but the file does not exist, please create it or fix the config`,
-              pkg.name
+              this.name
             );
           }
         });
@@ -325,10 +326,10 @@ export class Package extends Item<{
         }
       }
 
-      return createEntrypoints(pkg, descriptors);
+      return createEntrypoints(this, descriptors);
     });
     const entrypointsWithSourcePath = new Map<string, string>();
-    for (const entrypoint of pkg.entrypoints) {
+    for (const entrypoint of this.entrypoints) {
       if (entrypoint.json.preconstruct.source !== undefined) {
         throw new FatalError(
           "The source option on entrypoints no longer exists, see the changelog for how to upgrade to the new entrypoints config",
@@ -341,19 +342,17 @@ export class Package extends Item<{
             entrypoint.name
           } at ${normalizePath(
             nodePath.relative(
-              pkg.directory,
+              this.directory,
               entrypointsWithSourcePath.get(entrypoint.name)!
             )
           )} and ${normalizePath(
-            nodePath.relative(pkg.directory, entrypoint.source)
+            nodePath.relative(this.directory, entrypoint.source)
           )}`,
-          pkg.name
+          this.name
         );
       }
       entrypointsWithSourcePath.set(entrypoint.name, entrypoint.source);
     }
-
-    return pkg;
   }
 
   setFieldOnEntrypoints(field: "main" | "browser" | "module" | "umd:main") {
