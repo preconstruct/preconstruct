@@ -1381,6 +1381,84 @@ test("package imported by source files that is not listed", async () => {
   );
 });
 
+test("package inside of the directory of the importing package that is not listed", async () => {
+  const dir = await testdir({
+    "package.json": JSON.stringify({
+      name: "pkg",
+      main: "dist/pkg.cjs.js",
+      devDependencies: {
+        internal: "1.0.0",
+        lib: "1.0.0",
+      },
+      preconstruct: {
+        packages: [".", "packages/*"],
+        inlinedDependencies: ["lib"],
+      },
+    }),
+    "src/index.js": js`
+      export { value } from "internal";
+    `,
+    "packages/internal/package.json": JSON.stringify({
+      name: "internal",
+      main: "dist/internal.cjs.js",
+    }),
+    "packages/internal/src/index.js": js`
+      export const value = 1;
+    `,
+  });
+  await expect(build(dir)).rejects.toMatchInlineSnapshot(
+    `[Error: 🎁 pkg "internal" is imported by "src/index.js" but the package is not specified in dependencies or peerDependencies]`
+  );
+});
+
+test("relative import of a node_modules directory in source files", async () => {
+  const dir = await testdir({
+    "package.json": JSON.stringify({
+      name: "pkg",
+      main: "dist/pkg.cjs.js",
+      module: "dist/pkg.esm.js",
+      devDependencies: {
+        lib: "1.0.0",
+      },
+      preconstruct: {
+        inlinedDependencies: ["lib"],
+      },
+    }),
+    "src/index.js": js`
+      export { value } from "./node_modules/vendored/index.js";
+    `,
+    "src/node_modules/vendored/index.js": js`
+      export const value = 1;
+    `,
+  });
+  await build(dir);
+  expect(await getDist(dir)).toMatchInlineSnapshot(`
+    ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ dist/pkg.cjs.dev.js, dist/pkg.cjs.prod.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
+    'use strict';
+
+    Object.defineProperty(exports, '__esModule', { value: true });
+
+    const value = 1;
+
+    exports.value = value;
+
+    ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ dist/pkg.cjs.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
+    'use strict';
+
+    if (process.env.NODE_ENV === "production") {
+      module.exports = require("./pkg.cjs.prod.js");
+    } else {
+      module.exports = require("./pkg.cjs.dev.js");
+    }
+
+    ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ dist/pkg.esm.js ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
+    const value = 1;
+
+    export { value };
+
+  `);
+});
+
 test("package that is not installed", async () => {
   const dir = await testdir({
     "package.json": JSON.stringify({

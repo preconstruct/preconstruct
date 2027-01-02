@@ -3,10 +3,7 @@ import { FatalError } from "../errors";
 import { Plugin } from "rollup";
 import normalizePath from "normalize-path";
 import path from "path";
-import {
-  getInlinedDependencyName,
-  isInNodeModules,
-} from "../inlined-dependencies";
+import { getInlinedDependencyName, isOwnModule } from "../inlined-dependencies";
 
 const allowedExtensionRegex = /\.([tj]sx?|json)$/;
 
@@ -15,9 +12,6 @@ export function resolveErrorsPlugin(
   warnings: Set<string>,
   isUmd: boolean
 ): Plugin {
-  const isOwnModule = (id: string) =>
-    normalizePath(id).startsWith(`${normalizePath(pkg.directory)}/`) &&
-    !isInNodeModules(id);
   return {
     name: "resolve-errors",
     async resolveId(source, importer) {
@@ -44,18 +38,17 @@ export function resolveErrorsPlugin(
           );
           return false;
         }
-        if (resolved !== null && !isOwnModule(resolved.id)) {
-          if (
-            inlinedDependency !== undefined ||
+        if (
+          resolved !== null &&
+          (inlinedDependency !== undefined ||
             // packages in the project are aliased to the absolute paths of their source
             path.isAbsolute(source) ||
-            (!isPackageImport && importer && !isOwnModule(importer))
-          ) {
-            return resolved;
-          }
-          // the package is installed but it must not be inlined without being listed
-          if (isPackageImport) resolved = null;
+            (!isPackageImport && importer && !isOwnModule(pkg, importer)))
+        ) {
+          return resolved;
         }
+        // the package could be resolved but it must not be inlined without being listed
+        if (isPackageImport) resolved = null;
       }
       if (resolved === null) {
         if (!source.startsWith(".")) {

@@ -23,7 +23,7 @@ import { inlineProcessEnvNodeEnv } from "../rollup-plugins/inline-process-env-no
 import normalizePath from "normalize-path";
 import { serverComponentsPlugin } from "../rollup-plugins/server-components";
 import { resolveErrorsPlugin } from "../rollup-plugins/resolve";
-import { isInNodeModules } from "../inlined-dependencies";
+import { isOwnModule } from "../inlined-dependencies";
 import { Project } from "../project";
 import flow from "../rollup-plugins/flow";
 
@@ -134,7 +134,7 @@ export let getRollupConfig = (
         }
         case "THIS_IS_UNDEFINED": {
           // compiled packages often have helpers like (this && this.__assign)
-          if (options.kind === "umd" || isInNodeModules(warning.loc!.file!)) {
+          if (options.kind === "umd" || !isOwnModule(pkg, warning.loc!.file!)) {
             return;
           }
           warnings.add(
