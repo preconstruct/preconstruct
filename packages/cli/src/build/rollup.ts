@@ -22,8 +22,7 @@ import { EXTENSIONS } from "../constants";
 import { inlineProcessEnvNodeEnv } from "../rollup-plugins/inline-process-env-node-env";
 import normalizePath from "normalize-path";
 import { serverComponentsPlugin } from "../rollup-plugins/server-components";
-import { resolveErrorsPlugin } from "../rollup-plugins/resolve";
-import { isOwnModule } from "../inlined-dependencies";
+import { isOwnModule, resolveErrorsPlugin } from "../rollup-plugins/resolve";
 import { Project } from "../project";
 import flow from "../rollup-plugins/flow";
 

@@ -206,6 +206,13 @@ export class Package extends Item<{
     );
   }
 
+  /** Finds the listed package that an import refers to, including imports like `package/something` */
+  getInlinedDependencyName(specifier: string) {
+    return this.inlinedDependencies.find(
+      (name) => specifier === name || specifier.startsWith(`${name}/`)
+    );
+  }
+
   static async create(
     directory: string,
     project: Project,

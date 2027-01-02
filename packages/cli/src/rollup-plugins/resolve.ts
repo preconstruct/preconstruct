@@ -3,9 +3,22 @@ import { FatalError } from "../errors";
 import { Plugin } from "rollup";
 import normalizePath from "normalize-path";
 import path from "path";
-import { getInlinedDependencyName, isOwnModule } from "../inlined-dependencies";
 
 const allowedExtensionRegex = /\.([tj]sx?|json)$/;
+
+/**
+ * Checks if a file is a part of the package rather than a part of some dependency.
+ * Dependencies can be installed in the node_modules directory of the package
+ * but any other node_modules directory inside of the package is just a directory with its own files
+ */
+export function isOwnModule(pkg: Package, filename: string) {
+  const directory = normalizePath(pkg.directory);
+  const normalized = normalizePath(filename);
+  return (
+    normalized.startsWith(`${directory}/`) &&
+    !normalized.startsWith(`${directory}/node_modules/`)
+  );
+}
 
 export function resolveErrorsPlugin(
   pkg: Package,
@@ -28,7 +41,7 @@ export function resolveErrorsPlugin(
         const isPackageImport =
           !/^[.#]/.test(source) && !path.isAbsolute(source);
         const inlinedDependency = isPackageImport
-          ? getInlinedDependencyName(pkg, source)
+          ? pkg.getInlinedDependencyName(source)
           : undefined;
         if (resolved === null && inlinedDependency !== undefined) {
           warnings.add(

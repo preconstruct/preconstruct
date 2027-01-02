@@ -10,7 +10,6 @@ import {
 import { Program, ResolvedModuleFull } from "typescript";
 import { FatalError } from "../../errors";
 import { Package } from "../../package";
-import { getInlinedDependencyName } from "../../inlined-dependencies";
 
 function replaceExt(filename: string) {
   return filename.replace(/(\.d)?\.([cm]?ts|tsx)$/, (match, p1, p2) => {
@@ -66,7 +65,7 @@ function checkTypeImportWithInlinedDependencies(
       pkg.name
     );
   };
-  if (getInlinedDependencyName(pkg, imported) !== undefined) {
+  if (pkg.getInlinedDependencyName(imported) !== undefined) {
     fail(
       "types from packages in preconstruct.inlinedDependencies aren't inlined so they can't be used in the public types of a package"
     );
