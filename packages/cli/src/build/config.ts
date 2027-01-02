@@ -78,7 +78,7 @@ export function getRollupConfigs(pkg: Package) {
   const exportsFieldConfig = pkg.exportsFieldConfig();
 
   if (exportsFieldConfig?.conditions.kind === "imports") {
-    for (const conditions of exportsFieldConfig.conditions.groups.keys()) {
+    for (const conditions of pkg.getImportsGroups().keys()) {
       const config = getRollupConfig(
         pkg,
         pkg.entrypoints,

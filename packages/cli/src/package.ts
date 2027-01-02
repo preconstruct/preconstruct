@@ -421,8 +421,7 @@ export class Package extends Item<{
         ? this.project.exportsFieldConfig()
         : undefined,
       this.name,
-      this.project.experimentalFlags.importsConditions &&
-        (() => this.getImportsGroups())
+      this.project.experimentalFlags.importsConditions
     );
   }
 }
@@ -432,10 +431,7 @@ export type CanonicalExportsFieldConfig = {
   importConditionDefaultExport: "namespace" | "default";
   conditions:
     | { kind: "legacy"; envs: Set<"worker" | "browser"> }
-    | {
-        kind: "imports";
-        readonly groups: Map<string[], [string[], ...string[][]]>;
-      };
+    | { kind: "imports" };
 };
 
 function parseExportsFieldConfig(
@@ -444,7 +440,7 @@ function parseExportsFieldConfig(
     | undefined
     | { importConditionDefaultExport: "namespace" | "default" },
   name: string,
-  getImportsGroups: false | (() => Map<string[], [string[], ...string[][]]>)
+  importsConditions: boolean
 ): CanonicalExportsFieldConfig | undefined {
   if (
     config === false ||
@@ -453,16 +449,9 @@ function parseExportsFieldConfig(
     return undefined;
   }
   const parsedConfig: CanonicalExportsFieldConfig = {
-    conditions:
-      getImportsGroups === false
-        ? { kind: "legacy", envs: new Set() }
-        : {
-            kind: "imports",
-            // this is lazy because this config is also used while the packages of the project are still being created
-            get groups() {
-              return getImportsGroups();
-            },
-          },
+    conditions: importsConditions
+      ? { kind: "imports" }
+      : { kind: "legacy", envs: new Set() },
     extra: {},
     importConditionDefaultExport:
       defaultExportFieldConfig?.importConditionDefaultExport ?? "namespace",

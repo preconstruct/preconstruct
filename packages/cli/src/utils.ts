@@ -108,14 +108,14 @@ export function exportsField(
     const isTypeModule = pkg.isTypeModule();
     for (const entrypoint of pkg.entrypoints) {
       if (isTypeModule) {
-        const groups = [...exportsFieldConfig.conditions.groups];
+        const groups = [...pkg.getImportsGroups()];
         const hasNoConditions =
           groups.length === 1 &&
           groups[0][0].length === 0 &&
           groups[0][1].length === 1 &&
           groups[0][1][0].length === 0;
         const exportsField = createExportsField(
-          exportsFieldConfig.conditions.groups,
+          pkg.getImportsGroups(),
           (conditions) => ({
             default: getExportsFieldOutputPathForConditionsWithTypeModule(
               entrypoint,
@@ -133,7 +133,7 @@ export function exportsField(
           continue;
         }
         const exports = createExportsField(
-          exportsFieldConfig.conditions.groups,
+          pkg.getImportsGroups(),
           (conditions) =>
             getExportsFieldOutputPathForConditionsWithTypeModule(
               entrypoint,
@@ -165,26 +165,22 @@ export function exportsField(
                 default: getExportsFieldOutputPathForConditions(entrypoint, []),
               }
             : getExportsFieldOutputPathForConditions(entrypoint, []),
-        ...createExportsField(
-          exportsFieldConfig.conditions.groups,
-          (conditions) => ({
-            module: getExportsFieldOutputPathForConditions(
+        ...createExportsField(pkg.getImportsGroups(), (conditions) => ({
+          module: getExportsFieldOutputPathForConditions(
+            entrypoint,
+            conditions.concat("module")
+          ),
+          ...(exportsFieldConfig.importConditionDefaultExport === "default" && {
+            import: getExportsFieldOutputPathForConditions(
               entrypoint,
-              conditions.concat("module")
+              conditions.concat("import")
             ),
-            ...(exportsFieldConfig.importConditionDefaultExport ===
-              "default" && {
-              import: getExportsFieldOutputPathForConditions(
-                entrypoint,
-                conditions.concat("import")
-              ),
-            }),
-            default: getExportsFieldOutputPathForConditions(
-              entrypoint,
-              conditions
-            ),
-          })
-        ),
+          }),
+          default: getExportsFieldOutputPathForConditions(
+            entrypoint,
+            conditions
+          ),
+        })),
       };
     }
   }
